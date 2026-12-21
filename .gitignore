@@ -7,3 +7,4 @@ cache/
 frontend/public/deployment.json
 database/demo/
 database/*.sqlite*
+/output/ui-*.png
