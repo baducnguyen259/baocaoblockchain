@@ -197,7 +197,6 @@
   .transcript-share summary { @apply cursor-pointer; }
   .student-results .transcript-share { @apply flex flex-wrap items-center gap-3.5; }
   .student-results .transcript-share label { @apply flex w-auto flex-wrap items-center gap-2.5; }
-  .student-results .transcript-share select { @apply w-auto; }
   .student-results .transcript-share :is(small, details) { @apply basis-full; }
   .cumulative {
     @apply grid grid-cols-3 rounded-xl bg-[linear-gradient(110deg,#104db5,#1072e2)] py-[22px] text-white

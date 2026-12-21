@@ -33,7 +33,7 @@ export function TranscriptShare({ file }) {
   }
   return <div className="transcript-share">
     <PdfButton file={file}/>
-    <label>Thời hạn chia sẻ <select value={days} onChange={e => setDays(Number(e.target.value))}>
+    <label>Thời hạn chia sẻ <select className="w-auto" value={days} onChange={e => setDays(Number(e.target.value))}>
       {[1,3,7,30].map(d => <option key={d} value={d}>{d} ngày</option>)}
     </select></label>
     <button type="button" className="button secondary" disabled={busy} onClick={() => manage("create")}>Tạo QR xem điểm</button>
