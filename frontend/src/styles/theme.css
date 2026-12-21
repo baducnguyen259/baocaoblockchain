@@ -122,3 +122,17 @@
   .transcript-share input { @apply mt-1 block w-full rounded-md border p-1.5; }
   .transcript-share :is(small, p) { @apply wrap-anywhere text-muted; }
 }
+
+@keyframes settle {
+  from { opacity: .3; transform: translateY(12px); }
+}
+
+@layer components {
+  .access-button { @apply inline-flex h-11 items-center justify-center gap-[9px] bg-transparent font-medium text-muted hover:text-primary; }
+  .credential { @apply grid gap-2 font-medium; }
+  .credential > span {
+    @apply flex items-center rounded-[10px] border border-field bg-surface pl-[15px] text-muted
+      focus-within:border-primary focus-within:ring-3 focus-within:ring-tint;
+  }
+  .credential input { @apply h-12 w-full border-0 bg-transparent px-3 py-0 font-normal text-ink outline-none; }
+}

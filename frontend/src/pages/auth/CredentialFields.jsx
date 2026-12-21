@@ -11,7 +11,7 @@ export function CredentialFields() {
       <label htmlFor="login-password">Mật khẩu</label>
       <span><LockKeyhole/><input id="login-password" name="password" type={show ? "text" : "password"}
         autoComplete="current-password" maxLength={256} required placeholder="Nhập mật khẩu"/>
-        <button type="button" aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"} onClick={() => setShow(!show)}>
+        <button className="access-button w-[46px] flex-none" type="button" aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"} onClick={() => setShow(!show)}>
           {show ? <EyeOff/> : <Eye/>}</button>
       </span>
     </div>

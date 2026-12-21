@@ -65,11 +65,11 @@ export function AppShell({ route, onRouteChange, showIssue, manageRegistrars, ne
   const toggle = <button className={tool} type="button" aria-label={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
     onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? <Sun/> : <Moon/>}</button>;
 
-  return <div className={login ? "shell access" : "shell min-h-svh min-[921px]:grid min-[921px]:grid-cols-[222px_minmax(0,1fr)] min-[1151px]:grid-cols-[248px_minmax(0,1fr)]"} onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}>
+  return <div className={login ? "shell relative min-[821px]:[&_.brand]:text-white min-[821px]:[&_.network]:text-white min-[821px]:[&_.brand_small]:text-[#cde6ff] min-[821px]:[&_.network_small]:text-[#cde6ff] min-[821px]:[&_.brand_span]:bg-white min-[821px]:[&_.brand_span]:text-[#1256bf]" : "shell min-h-svh min-[921px]:grid min-[921px]:grid-cols-[222px_minmax(0,1fr)] min-[1151px]:grid-cols-[248px_minmax(0,1fr)]"} onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}>
     <a className="fixed -top-[100px] left-2.5 z-10 bg-surface p-2.5 text-primary focus:top-2.5" href="#content">Đến nội dung chính</a>
-    {login ? <header className="access-bar">{brand}
-      <div className={actions}>
-        <button className="access-link" onClick={() => onRouteChange("explorer")}><Blocks/>Giao dịch</button>
+    {login ? <header className="absolute inset-x-0 top-8 z-1 flex items-center justify-between px-[clamp(28px,4vw,80px)] max-[821px]:top-[18px] max-[821px]:px-5 max-[421px]:px-3.5">{brand}
+      <div className={`${actions} max-[421px]:gap-0`}>
+        <button className="access-button max-[821px]:text-[.85rem] max-[421px]:[&_svg]:hidden" onClick={() => onRouteChange("explorer")}><Blocks/>Giao dịch</button>
         {toggle}
       </div>
     </header> : <aside className="sticky top-0 flex h-svh flex-col gap-[30px] overflow-auto border-r bg-surface px-4 pt-[25px] pb-5 max-[1151px]:px-2.5 max-[921px]:relative max-[921px]:grid max-[921px]:h-auto max-[921px]:grid-cols-[1fr_auto_auto] max-[921px]:items-center max-[921px]:gap-[15px] max-[921px]:border-r-0 max-[921px]:border-b max-[921px]:px-(--gutter) max-[921px]:py-3 max-[651px]:gap-1">
@@ -107,6 +107,6 @@ export function AppShell({ route, onRouteChange, showIssue, manageRegistrars, ne
       {walletError && <Feedback className="mx-(--gutter) my-3" id="wallet-status" status={{ text: walletError, tone: "bad" }} />}
       {children}
     </main>
-    {login && <footer className="access-footer">{network}</footer>}
+    {login && <footer className="absolute inset-x-0 bottom-7 z-1 w-fit px-[clamp(28px,4vw,80px)] max-[821px]:bottom-5 max-[821px]:mx-auto max-[821px]:px-0">{network}</footer>}
   </div>;
 }
