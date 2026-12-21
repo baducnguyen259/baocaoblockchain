@@ -10,7 +10,6 @@ import { readSharedTranscript, TranscriptShare } from "../../components/ui/Trans
 import { isShareCode } from "#shared/shareCode.js";
 import { pdfFingerprint, readLookupInput, readVerifiedDocument, verifyDocumentContent } from "../../services/verification.js";
 import { DocumentDetails, IssuerDetails } from "./VerificationDetails.jsx";
-import "./verify.css";
 
 const initialStatus = { text: "Chọn tệp để bắt đầu xác minh." };
 
@@ -185,7 +184,7 @@ export function VerifyPage({ active, chain, connectionError, autoFingerprint, au
     <section id="verify" className="page" aria-labelledby="verify-title" hidden={!active}>
       <PageIntro id="verify-title" title="Xác minh bảng điểm"
         description="Đối chiếu tệp do sinh viên cung cấp với dữ liệu phát hành và thu hồi trên blockchain." />
-      <div className="verify-grid">
+      <div className="grid grid-cols-1 items-start gap-[18px] min-[861px]:grid-cols-[minmax(255px,.78fr)_minmax(0,1.22fr)]">
         <section className="card" aria-labelledby="upload-title">
           <div className="card-header"><h2 id="upload-title">Tệp bảng điểm</h2></div>
           <label className="upload-area">
@@ -195,15 +194,15 @@ export function VerifyPage({ active, chain, connectionError, autoFingerprint, au
             <input type="file" id="verify-file" accept=".json,.pdf,application/json,application/pdf" multiple disabled={verifying}
               onChange={selectFile} />
           </label>
-          <button type="button" className="button primary" id="verify-submit"
+          <button type="button" className="button primary mt-[13px] mb-2" id="verify-submit"
             disabled={!chain || verifying || !selectedFiles.length} onClick={verifyUpload}><ShieldCheck/>Xác minh tệp</button>
-          <form className="fingerprint-lookup" onSubmit={(e) => {
+          <form className="mt-3 mb-1.5 border-t pt-3 [&_label]:grid [&_label]:gap-1.5 [&_label]:text-[.91rem] [&_label]:font-semibold" onSubmit={(e) => {
             e.preventDefault();
             lookupFingerprint(lookupInput.fingerprint, lookupInput.registryId, lookupInput.shareCode);
           }}>
             <label>
               Tra cứu bằng mã hoặc liên kết
-              <div className="lookup-row">
+              <div className="flex gap-2 [&_button]:flex-none [&_input]:flex-1 [&_input]:rounded-[7px] [&_input]:border-line [&_input]:bg-soft [&_input]:px-2.5 [&_input]:py-2 [&_input]:font-mono [&_input]:text-[.88rem]">
                 <input type="text" placeholder="Dán mã hoặc liên kết" value={lookupInput.fingerprint}
                   disabled={!chain || verifying}
                   onChange={(e) => setLookupInput(readLookupInput(e.target.value))} />
@@ -213,7 +212,7 @@ export function VerifyPage({ active, chain, connectionError, autoFingerprint, au
             </label>
           </form>
         </section>
-        <section className="card verify-result" aria-labelledby="result-title">
+        <section className="card" aria-labelledby="result-title">
           <div className="card-header split">
             <h2 id="result-title">Kết quả xác minh</h2>
             {result && onPrintReady && (
@@ -225,14 +224,14 @@ export function VerifyPage({ active, chain, connectionError, autoFingerprint, au
             )}
           </div>
           {!result && !chainOnlyRecord && !connectionError && status === initialStatus && (
-            <div className="verification-empty"><ScanLine/><strong>Chờ bảng điểm</strong>
+            <div className="empty-state min-h-[180px] min-[861px]:min-h-[340px]"><ScanLine/><strong>Chờ bảng điểm</strong>
               <p>Chọn tệp hoặc nhập mã để kiểm tra đơn vị cấp và hiệu lực của bảng điểm.</p>
             </div>
           )}
-          {(status !== initialStatus || connectionError) && <Feedback id="verify-status" status={connectionError ? { text: connectionError, tone: "bad" } : status} />}
+          {(status !== initialStatus || connectionError) && <Feedback className={status?.tone === "good" && !connectionError ? "border-l-4 border-l-[#0da47b]" : status?.tone === "bad" || connectionError ? "border-l-4 border-l-danger" : ""} id="verify-status" status={connectionError ? { text: connectionError, tone: "bad" } : status} />}
           {result && (
             <>
-              {verifiedTerms.length > 0 && <label className="term-picker">
+              {verifiedTerms.length > 0 && <label className="mt-2.5 mb-1 grid w-full gap-1.5 text-[.91rem] font-semibold [&_select]:bg-soft">
                 Xem học kỳ
                 <select value={result.file.fingerprint} onChange={(event) =>
                   setResult(verifiedTerms.find(({ file }) => file.fingerprint === event.target.value))}>
@@ -242,7 +241,7 @@ export function VerifyPage({ active, chain, connectionError, autoFingerprint, au
               <DocumentDetails {...result} />
               {chain && !result.shareCode && !result.record.revokedAt &&
                 <TranscriptShare key={result.file.fingerprint} file={result.file} />}
-              <div className="verify-qr-row">
+              <div className="mt-4 flex items-center gap-3.5 rounded-[9px] border bg-soft p-3 [&_p]:mt-1 [&_p]:text-[.86rem] [&_p]:text-muted">
                 <QrCode value={verifiedTerms.length
                   ? transcriptSetUrl(verifiedTerms.map(({ file }) => file), chain.config.verificationOrigin)
                   : verificationUrl(result.file, result.shareCode)} size={verifiedTerms.length ? 152 : 84} />

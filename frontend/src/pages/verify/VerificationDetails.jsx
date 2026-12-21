@@ -37,7 +37,7 @@ export function DocumentDetails({ file, record }) {
         {details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         <IssuerDetails record={record} registryId={file.registryId} />
       </dl>
-      <div className="table-scroll verified-courses">
+      <div className="table-scroll mt-4">
         <table>
           <thead>
             <tr><th scope="col">Học phần</th><th scope="col">Tín chỉ</th><th scope="col">Điểm / 10</th></tr>
