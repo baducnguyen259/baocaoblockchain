@@ -4,20 +4,7 @@
 .campus p, .campus h2, .campus h3 { margin: 0; line-height: 1.55; }
 .campus small, .campus p { color: var(--muted); }
 .campus .button { justify-self: start; }
-.camp-row { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
-.campus .camp-search { flex:1 1 260px; min-width:0; display:flex; align-items:center; position:relative; }
-.camp-search svg { position:absolute; left:14px; color:var(--muted); }
-.campus .camp-search input { padding-left:44px; }
-.camp-row .button.primary { width:auto; }
 .camp-fields label { min-width:0; }
-.campus .policy,.block-title { display:flex; align-items:center; gap:10px; }
-.campus .policy svg, .block-title svg { color:var(--primary); }
-.block-title time { margin-left:auto; font-size:.85rem; color:var(--muted); }
-.transaction dl div { display:grid; grid-template-columns:120px minmax(0,1fr); align-items:baseline; gap:10px; margin:8px 0; font-size:.92rem; }
-.transaction dt { color:var(--muted); }
-.transaction dd { margin:0; }
-.transaction code { font-family:Consolas,monospace; font-size:.93rem; }
-.campus .transaction { padding:12px 20px; }
 .camp-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:16px; }
 .campus label { display:grid; gap:6px; }
 .campus input[type=checkbox] { width:auto; justify-self:start; }
@@ -34,11 +21,6 @@
 @media(max-width:650px) {
   .campus .person { grid-template-columns:minmax(0,1fr) auto; }
   .campus .person svg { grid-column:2; grid-row:1/4; }
-  .camp-row .button { flex:1 1 auto; }
-  .block-title { flex-wrap:wrap; }
-  .block-title time { margin-left:0; }
-  .transaction dl div { grid-template-columns:1fr; gap:3px; }
-  .campus .transaction { padding:10px; }
   .campus details { padding:10px; }
 }
 .campus [role=status] { padding:12px; background:var(--blue-tint); border-radius:10px; }

@@ -139,9 +139,9 @@ function Students(props) {
   const filtered = people.filter(p => fields.some(f => String(p[f.name] || "").toLowerCase().includes(query.trim().toLowerCase())));
   return <>
     <section className="card">
-      <div className="camp-row"><label className="camp-search"><Search/><input aria-label="Tìm sinh viên" placeholder="Tìm mã, tên, lớp, khoa, khóa" value={query} onChange={e => setQuery(e.target.value)}/></label>
+      <div className="flex flex-wrap items-center gap-3 [&_.primary]:w-auto max-[651px]:[&_.button]:flex-auto"><label className="relative flex! min-w-0 flex-[1_1_260px] items-center [&_svg]:absolute [&_svg]:left-3.5 [&_svg]:text-muted [&_input]:pl-11"><Search/><input aria-label="Tìm sinh viên" placeholder="Tìm mã, tên, lớp, khoa, khóa" value={query} onChange={e => setQuery(e.target.value)}/></label>
         <button className="button primary" onClick={() => setPerson({})}><UserPlus/>Thêm sinh viên</button></div>
-      {filtered.length ? <small>{filtered.length} sinh viên thuộc ví phát hành này</small> : !person && <div className="camp-empty">
+      {filtered.length ? <small>{filtered.length} sinh viên thuộc ví phát hành này</small> : !person && <div className="empty-state">
         <UsersRound/><strong>{people.length ? "Không tìm thấy sinh viên" : "Chưa có hồ sơ sinh viên"}</strong>
         <p>{people.length ? "Thử tìm bằng mã sinh viên hoặc tên khác." : "Thêm sinh viên hoặc phát hành bảng điểm để tạo hồ sơ đầu tiên."}</p>
       </div>}
@@ -158,7 +158,7 @@ function Students(props) {
       </label>)}</div>
       <small>Để trống mật khẩu nếu giữ nguyên. Mật khẩu mới cần ít nhất 8 ký tự. Sửa hồ sơ không thay đổi bảng điểm đã cấp.</small>
       {person.username && <label><input type="checkbox" name="disable"/> Khóa tài khoản sinh viên</label>}
-      <div className="camp-row"><button className="button primary">Lưu hồ sơ</button><button type="button" className="button secondary" onClick={() => setPerson(null)}>Đóng</button></div>
+      <div className="flex flex-wrap items-center gap-3 [&_.primary]:w-auto max-[651px]:[&_.button]:flex-auto"><button className="button primary">Lưu hồ sơ</button><button type="button" className="button secondary" onClick={() => setPerson(null)}>Đóng</button></div>
     </form>}
     {person?.files && <Results {...props} person={person}/>}
   </>;
@@ -181,16 +181,16 @@ function Approvals({ chain, account, admin, run, writing }) {
   useEffect(() => { if (chain.supportsDual) run(refresh); },[]);
   if (!chain.supportsDual) return <p>Hợp đồng hiện tại chưa hỗ trợ đồng ký. Cần triển khai phiên bản mới.</p>;
   return <section className="card">
-    <h2 className="policy"><KeyRound/>{dual === null ? "Đang kiểm tra…" : dual ? "Yêu cầu hai ví" : "Đang dùng một ví"}</h2>
+    <h2 className="flex items-center gap-2.5 [&_svg]:text-primary"><KeyRound/>{dual === null ? "Đang kiểm tra…" : dual ? "Yêu cầu hai ví" : "Đang dùng một ví"}</h2>
     <p>Khi bật, mỗi lần cấp hoặc đính chính cần một ví đề xuất và một ví khác có quyền phát hành xác nhận. Đổi chế độ sẽ hủy các đề xuất đang chờ.</p>
-    <div className="camp-row">
+    <div className="flex flex-wrap items-center gap-3 [&_.primary]:w-auto max-[651px]:[&_.button]:flex-auto">
       {admin && dual !== null && <button className="button primary" disabled={writing} onClick={() => {
         if (confirm("Đổi chế độ và hủy các đề xuất đang chờ?")) run(async () => { await chain.policy(account,!dual); await refresh(); },true);
       }}>{dual ? "Tắt" : "Bật"} đồng ký</button>}
       <button className="button secondary" onClick={() => run(refresh)}>Làm mới</button>
     </div>
     <h3>Chờ chữ ký thứ hai · {queue.length}</h3>
-    {dual && !queue.length && <div className="camp-empty"><ShieldCheck/><strong>Không có đề xuất chờ ký</strong></div>}
+    {dual && !queue.length && <div className="empty-state"><ShieldCheck/><strong>Không có đề xuất chờ ký</strong></div>}
     {queue.map(item => <article key={item.id}>
       <p>Ví đề xuất · {item.issuer}</p>
       {item.previous && <p>Thay thế {item.previous} · {item.reason}</p>}
@@ -213,11 +213,11 @@ function Explorer({ chain,run }) {
   const load = end => run(async () => setPage(await chain.explorer(end)));
   useEffect(() => { load(); },[]);
   return <section className="card">
-    <div className="camp-row"><label className="camp-search"><Search/><input type="search" aria-label="Tìm giao dịch" value={search} onChange={e => setSearch(e.target.value)} placeholder="Tìm ví, giao dịch, khối"/></label>
+    <div className="flex flex-wrap items-center gap-3 [&_.primary]:w-auto max-[651px]:[&_.button]:flex-auto"><label className="relative flex! min-w-0 flex-[1_1_260px] items-center [&_svg]:absolute [&_svg]:left-3.5 [&_svg]:text-muted [&_input]:pl-11"><Search/><input type="search" aria-label="Tìm giao dịch" value={search} onChange={e => setSearch(e.target.value)} placeholder="Tìm ví, giao dịch, khối"/></label>
       <button className="button secondary" onClick={() => load()}>Mới nhất</button></div>
     {page && <><small>Khối {page.start} – {page.last} · {chain.config.address}</small>
-      {page.rows.filter(r => JSON.stringify(r).toLowerCase().includes(search.toLowerCase())).map(r => <article className="transaction" key={r.hash}>
-        <div className="block-title"><Blocks/><strong>Khối #{r.block}</strong><time>{new Date(r.time*1000).toLocaleString("vi-VN")}</time></div>
+      {page.rows.filter(r => JSON.stringify(r).toLowerCase().includes(search.toLowerCase())).map(r => <article className="px-5! py-3! max-[651px]:p-2.5! [&_dl_div]:my-2 [&_dl_div]:grid [&_dl_div]:items-baseline [&_dl_div]:gap-[3px] [&_dl_div]:text-[.92rem] min-[651px]:[&_dl_div]:grid-cols-[120px_minmax(0,1fr)] min-[651px]:[&_dl_div]:gap-2.5 [&_dt]:text-muted [&_dd]:m-0 [&_code]:font-mono [&_code]:text-[.93rem]" key={r.hash}>
+        <div className="flex flex-wrap items-center gap-2.5 [&_svg]:text-primary [&_time]:text-[.85rem] [&_time]:text-muted min-[651px]:[&_time]:ml-auto"><Blocks/><strong>Khối #{r.block}</strong><time>{new Date(r.time*1000).toLocaleString("vi-VN")}</time></div>
         <dl>
           <div><dt>Sự kiện</dt><dd>{[...new Set(r.events)].join(", ")}</dd></div>
           <div><dt>Phí</dt><dd>{formatEther(r.fee)} ETH ({r.gas} gas)</dd></div>
@@ -273,7 +273,7 @@ function Batch({ chain,run }) {
       <FileUp className="upload-icon"/><span><strong>Chọn tệp bảng điểm</strong><small>JSON hoặc PDF, tối đa 8 MB mỗi tệp</small></span>
       <input type="file" aria-label="Chọn nhiều tệp JSON hoặc PDF" accept=".json,.pdf" multiple disabled={busy} onChange={e => run(() => verify([...e.target.files]))}/>
     </label>
-    {(busy || results.length > 0) && <strong className="policy"><CheckCircle2/>{busy ? "Đang kiểm tra…" : "Hợp lệ"} · {results.filter(r => r[2]==="Hợp lệ").length}/{results.length}</strong>}
+    {(busy || results.length > 0) && <strong className="flex items-center gap-2.5 [&_svg]:text-primary"><CheckCircle2/>{busy ? "Đang kiểm tra…" : "Hợp lệ"} · {results.filter(r => r[2]==="Hợp lệ").length}/{results.length}</strong>}
     {results.map(([name,fp,result],i) => <article key={i}><strong>{name} · {result}</strong><p>{fp}</p></article>)}
     {!!results.length && <button disabled={busy} className="button secondary" onClick={csv}><Download/>Xuất CSV</button>}
   </section>;
