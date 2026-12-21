@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { buildStandalonePage } from "../../frontend/standalone.mjs";
 import { isHexString } from "ethers";
 import { SEPOLIA_CHAIN_ID } from "#shared/sepolia.js";
 import { prepareRegistry } from "./deploy.mjs";
 import { openSepoliaProvider, requireNewDeployment, saveSepoliaDeployment } from "./sepolia-deployment.mjs";
 
 requireNewDeployment();
-const html = await readFile(new URL("./deploy-wallet.html", import.meta.url), "utf8");
+const { html, serveAsset } = await buildStandalonePage("Triển khai sổ bảng điểm lên Sepolia", "/src/pages/DeployWallet.jsx");
 const { registryId, abi, factory } = await prepareRegistry();
 const { data } = await factory.getDeployTransaction(registryId);
 const provider = await openSepoliaProvider();
@@ -16,6 +16,8 @@ let saving = false;
 
 const server = createServer(async (request, response) => {
   response.setHeader("Cache-Control", "no-store");
+  response.setHeader("Referrer-Policy", "no-referrer");
+  if (serveAsset(request, response)) return;
   let status = 404;
   if (request.url === path && request.method === "GET") {
     response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
