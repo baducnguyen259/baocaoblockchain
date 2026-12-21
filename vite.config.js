@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { reactPage } from "./frontend/page.mjs";
 import { transcriptSharing } from "./backend/routes/transcript-sharing.mjs";
 
 export default defineConfig({
@@ -13,7 +14,11 @@ export default defineConfig({
         .map((path) => fileURLToPath(new URL(path, import.meta.url)))
     }
   },
-  plugins: [react(), tailwindcss(), transcriptSharing()],
+  optimizeDeps: { entries: ["src/main.jsx"] },
+  plugins: [
+    react(), tailwindcss(), transcriptSharing(),
+    reactPage({ title: "Sổ bảng điểm | Blockchain", entry: "/src/main.jsx" })
+  ],
   build: {
     outDir: "../dist",
     emptyOutDir: true,

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
+import { reactPage } from "./page.mjs";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -22,18 +23,7 @@ export async function buildStandalonePage(title, entry) {
     envDir: false,
     logLevel: "error",
     build: { write: false, assetsInlineLimit: 0 },
-    plugins: [react(), tailwindcss(), {
-      name: "transcript-standalone",
-      transformIndexHtml: {
-        order: "pre",
-        handler(html) {
-          return html.replace(/<title>.*<\/title>/, "<title>" + title + "</title>")
-            .replace("</head>", '<link rel="stylesheet" href="/src/styles/theme.css" /></head>')
-            .replace(/<script\b[^>]*src="\/src\/main\.jsx"[^>]*><\/script>/,
-              entry ? '<script type="module" src="' + entry + '"></script>' : "");
-        }
-      }
-    }]
+    plugins: [react(), tailwindcss(), reactPage({ title, entry, stylesheet: "/src/styles/theme.css" })]
   });
   const html = output.find(file => file.fileName === "index.html").source;
   const assets = new Map(output.filter(file => types[extname(file.fileName)])
