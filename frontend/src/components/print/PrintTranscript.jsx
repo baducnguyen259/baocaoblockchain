@@ -1,7 +1,12 @@
-import { gpa } from "#shared/gpa.js";
+import { cumulativeGpa4, gpa } from "#shared/gpa.js";
 import { COURSE_DETAILS, gradeSummary, TERM_DETAILS } from "#shared/transcript.js";
 import { dateFormat, formatCourseScore, scoreFormat } from "../../utils/format.js";
 import "./print.css";
+
+function CumulativeGpa({ terms }) {
+  const value = cumulativeGpa4(terms.filter(({ record }) => !record?.revokedAt).map(({ file }) => file.transcript));
+  return <div><dt>GPA tích lũy (hệ 4)</dt><dd>{value === null ? "—" : value.toFixed(2) + " / 4"}</dd></div>;
+}
 
 /**
  * Component chỉ hiển thị khi in (@media print).
@@ -26,6 +31,7 @@ export function PrintTranscript({ data }) {
           <dl className="ps-info">
             <div><dt>Họ và tên</dt><dd>{studentName}</dd></div>
             <div><dt>Mã sinh viên</dt><dd>{studentId}</dd></div>
+            <CumulativeGpa terms={terms} />
           </dl>
           {draft && <p className="mb-[3pt] text-[9pt] font-bold tracking-[.5pt] uppercase">Bản nháp · Chưa phát hành trên blockchain</p>}
         </div>
@@ -54,7 +60,6 @@ const detailAfterRegular = ["regularAverage", "examEligible", "finalExam"];
 const detailAfterScore = ["letterGrade", "note", "passed"];
 const summaryFields = [
   ["termGpa10", TERM_DETAILS.termGpa10], ["termGpa4", TERM_DETAILS.termGpa4],
-  ["cumulativeGpa", ["Điểm trung bình tích lũy hệ 10", "decimal"]], ["cumulativeGpa4", TERM_DETAILS.cumulativeGpa4],
   ["registeredCredits", TERM_DETAILS.registeredCredits], ["totalCreditsEarned", ["Tổng số tín chỉ tích lũy", "integer"]],
   ["passedCredits", TERM_DETAILS.passedCredits], ["debtCredits", TERM_DETAILS.debtCredits],
   ["cumulativeStanding", TERM_DETAILS.cumulativeStanding], ["termStanding", TERM_DETAILS.termStanding],
@@ -151,7 +156,7 @@ function PrintTerm({ data }) {
   const { file, record, qrSrc, draft, url } = data;
   const { transcript, fingerprint } = file;
   const { studentName, studentId, institution, program, term, courses,
-          cumulativeGpa, totalCreditsEarned, graduationStatus } = transcript;
+          totalCreditsEarned, graduationStatus } = transcript;
   const detailed = hasDetails(transcript);
 
   return (
@@ -175,9 +180,7 @@ function PrintTerm({ data }) {
         {!detailed && totalCreditsEarned != null && (
           <div><dt>Tổng tín chỉ tích lũy</dt><dd>{totalCreditsEarned} TC</dd></div>
         )}
-        {!detailed && cumulativeGpa != null && (
-          <div><dt>GPA tích lũy</dt><dd>{Number(cumulativeGpa).toFixed(2)} / 10</dd></div>
-        )}
+        <CumulativeGpa terms={[data]} />
         {graduationStatus && (
           <div><dt>Trạng thái tốt nghiệp</dt><dd>{graduationStatus}</dd></div>
         )}

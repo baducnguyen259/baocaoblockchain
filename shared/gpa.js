@@ -20,3 +20,15 @@ export function gpa(courses) {
   if (value === null) return rank;
   return average.toFixed(2) + "/10 · " + value.toFixed(2) + "/4 · " + rank;
 }
+
+export function cumulativeGpa4(terms) {
+  let points = 0, credits = 0;
+  for (const { courses, termGpa4 } of terms) {
+    const graded = courses.filter(course => course.scoreHundredths !== null);
+    const weight = graded.reduce((sum, course) => sum + course.credits, 0);
+    if (!weight) continue;
+    points += (termGpa4 ?? gradePointDetails(graded).value) * weight;
+    credits += weight;
+  }
+  return credits ? points / credits : null;
+}

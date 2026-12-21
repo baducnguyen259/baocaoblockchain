@@ -1,5 +1,5 @@
 import { BookOpen, CalendarDays, Contact, FileOutput, Plus, Printer, ShieldCheck, UserSearch } from "lucide-react";
-import { gradePointDetails } from "#shared/gpa.js";
+import { cumulativeGpa4, gradePointDetails } from "#shared/gpa.js";
 import { useRef, useState } from "react";
 import { COURSE_DETAILS, createDocument, digestDocument, gradeSummary, MAX_COURSES, MAX_FILE_BYTES,
   parseDocument, transcriptFields } from "#shared/transcript.js";
@@ -16,7 +16,6 @@ import { copyVerificationLink, IssuedSet } from "./IssuedSet.jsx";
 import { studentFields } from "./studentFields.js";
 
 const numericExtraFields = [
-  { name: "cumulativeGpa", label: "GPA tích lũy (tùy chọn)", placeholder: "3.20", type: "number", min: 0, max: 10, step: 0.01 },
   { name: "totalCreditsEarned", label: "Tổng tín chỉ tích lũy (tùy chọn)", placeholder: "120", type: "number", min: 0, max: 9999, step: 1 }
 ];
 
@@ -71,11 +70,15 @@ export function IssuePage({ active, chain, connectionError, account, permission,
   const nextCourse = useRef(1);
   const pending = useRef(null);
 
-  const courses = readCourses(rows);
-  const validCourses = courses.filter(({ credits, scoreHundredths }) =>
-    Number.isInteger(credits) && credits >= 1 && credits <= 30 &&
-    (scoreHundredths === null || (Number.isFinite(scoreHundredths) && scoreHundredths >= 0 && scoreHundredths <= 1000))
-  );
+  const previews = terms.map(({ rows, termGpa4 }) => ({
+    termGpa4,
+    courses: readCourses(rows).filter(({ credits, scoreHundredths }) =>
+      Number.isInteger(credits) && credits >= 1 && credits <= 30 &&
+      (scoreHundredths === null || (Number.isFinite(scoreHundredths) && scoreHundredths >= 0 && scoreHundredths <= 1000))
+    )
+  }));
+  const cumulative = cumulativeGpa4(previews);
+  const validCourses = previews[termIndex].courses;
   const summary = gradeSummary(validCourses);
   const { value, rank } = gradePointDetails(validCourses);
   let feedback = status;
@@ -387,6 +390,9 @@ export function IssuePage({ active, chain, connectionError, account, permission,
                     setTerms(terms.filter((_, index) => index !== termIndex));
                     setTermIndex(Math.min(termIndex, terms.length - 2));
                   }}>Xóa học kỳ đang nhập</button>}
+                <label>GPA tích lũy (hệ 4)
+                  <input readOnly value={cumulative === null ? "—" : cumulative.toFixed(2) + " / 4"} />
+                </label>
                 {numericExtraFields.map(({ name, label, ...input }) => (
                   <label key={name}>
                     {label}
