@@ -20,14 +20,14 @@ export function PrintTranscript({ data }) {
   return (
     <div className={`print-sheet ps-combined${detailed ? " print-sheet-detailed" : ""}`} aria-hidden="true">
       <header className="ps-header">
-        <div className="ps-header-text">
-          <p className="ps-institution">{institution}</p>
+        <div className="min-w-0 flex-1 wrap-anywhere">
+          <p className="mb-[4pt] text-[13pt] font-bold uppercase">{institution}</p>
           <h1>BẢNG ĐIỂM TỔNG HỢP</h1>
           <dl className="ps-info">
             <div><dt>Họ và tên</dt><dd>{studentName}</dd></div>
             <div><dt>Mã sinh viên</dt><dd>{studentId}</dd></div>
           </dl>
-          {draft && <p className="ps-chain-label">Bản nháp · Chưa phát hành trên blockchain</p>}
+          {draft && <p className="mb-[3pt] text-[9pt] font-bold tracking-[.5pt] uppercase">Bản nháp · Chưa phát hành trên blockchain</p>}
         </div>
         {qrSrc && <div className="ps-qr">
           <a href={url}><img src={qrSrc} width={qrSize} height={qrSize} alt="QR xác minh" /></a>
@@ -35,9 +35,9 @@ export function PrintTranscript({ data }) {
         </div>}
       </header>
       {terms.map(({ file, record }) => (
-        <section className="ps-semester" key={file.fingerprint ?? file.transcript.term}>
+        <section className="mb-[12pt] break-inside-avoid [&_h2]:mb-[4pt] [&_h2]:break-after-avoid [&_h2]:text-[12pt]" key={file.fingerprint ?? file.transcript.term}>
           <h2>{file.transcript.term}</h2>
-          {record?.revokedAt > 0 && <p className="ps-revoked">
+          {record?.revokedAt > 0 && <p className="my-[3pt] text-[10pt] font-bold text-[#c00]">
             {record.replacement ? "ĐÃ ĐƯỢC THAY THẾ" : "ĐÃ THU HỒI"}
           </p>}
           {hasDetails(file.transcript)
@@ -103,7 +103,7 @@ function DetailedCourses({ transcript, combined }) {
           ))}
         </tbody>
       </table>
-      {termSummary.length > 0 && <dl className="ps-info ps-term-summary">
+      {termSummary.length > 0 && <dl className="ps-info mb-[8pt] gap-y-[3pt]">
         {termSummary.map(([key, [label, type]]) => (
           <div key={key}><dt>{label}</dt><dd>{printValue(transcript[key], type)}</dd></div>
         ))}
@@ -120,8 +120,8 @@ function Courses({ courses }) {
         <tr>
           <th>Mã học phần</th>
           <th>Tên học phần</th>
-          <th className="center">Tín chỉ</th>
-          <th className="center">Điểm / 10</th>
+          <th className="text-center">Tín chỉ</th>
+          <th className="text-center">Điểm / 10</th>
         </tr>
       </thead>
       <tbody>
@@ -129,16 +129,16 @@ function Courses({ courses }) {
           <tr key={code}>
             <td>{code}</td>
             <td>{title}</td>
-            <td className="center">{credits}</td>
-            <td className="center">{formatCourseScore(scoreHundredths)}</td>
+            <td className="text-center">{credits}</td>
+            <td className="text-center">{formatCourseScore(scoreHundredths)}</td>
           </tr>
         ))}
       </tbody>
       <tfoot>
         <tr>
           <td colSpan={2}><strong>GPA tham khảo · {gpa(courses)}</strong></td>
-          <td className="center"><strong>{summary.credits} TC</strong></td>
-          <td className="center">
+          <td className="text-center"><strong>{summary.credits} TC</strong></td>
+          <td className="text-center">
             <strong>TB: {summary.average === null ? "—" : scoreFormat.format(summary.average)}</strong>
           </td>
         </tr>
@@ -157,10 +157,10 @@ function PrintTerm({ data }) {
   return (
     <div className={detailed ? "print-sheet print-sheet-detailed" : "print-sheet"} aria-hidden="true">
       <header className="ps-header">
-        <div className="ps-header-text">
-          <p className="ps-institution">{institution}</p>
+        <div className="min-w-0 flex-1 wrap-anywhere">
+          <p className="mb-[4pt] text-[13pt] font-bold uppercase">{institution}</p>
           <h1>BẢNG ĐIỂM HỌC KỲ</h1>
-          <p className="ps-term">{term}</p>
+          <p className="mt-[3pt] text-[#333] italic">{term}</p>
         </div>
         <div className="ps-qr">
           {qrSrc && <><a href={url}><img src={qrSrc} width={104} height={104} alt="QR xác minh" /></a>
@@ -185,22 +185,22 @@ function PrintTerm({ data }) {
 
       {detailed ? <DetailedCourses transcript={transcript} /> : <Courses courses={courses} />}
 
-      <footer className="ps-footer">
-        {draft ? <p className="ps-chain-label">Bản nháp · Chưa phát hành trên blockchain</p> : <div className="ps-chain">
-          <p className="ps-chain-label">Xác thực bằng Blockchain</p>
-          <p className="ps-fingerprint">{fingerprint}</p>
+      <footer className="mt-[4pt] break-inside-avoid border-t-[1pt] border-[#aaa] pt-[8pt]">
+        {draft ? <p className="mb-[3pt] text-[9pt] font-bold tracking-[.5pt] uppercase">Bản nháp · Chưa phát hành trên blockchain</p> : <div>
+          <p className="mb-[3pt] text-[9pt] font-bold tracking-[.5pt] uppercase">Xác thực bằng Blockchain</p>
+          <p className="mb-[3pt] rounded-[2pt] bg-[#f5f5f5] px-[4pt] py-[2pt] font-['Courier_New',Courier,monospace] text-[7.5pt] break-all">{fingerprint}</p>
           {record && (
-            <p className="ps-chain-meta">
+            <p className="mb-[2pt] text-[8pt] text-[#333]">
               Phát hành: {dateFormat.format(record.issuedAt * 1000)}
               {" · "}Địa chỉ phát hành: {record.issuer}
             </p>
           )}
           {record?.revokedAt > 0 && (
-            <p className="ps-revoked">
+            <p className="my-[3pt] text-[10pt] font-bold text-[#c00]">
               ⚠ {record.replacement ? "ĐÃ ĐƯỢC THAY THẾ" : "ĐÃ THU HỒI"} · {dateFormat.format(record.revokedAt * 1000)}
             </p>
           )}
-          <p className="ps-verify-url"><a href={url}>{url}</a></p>
+          <p className="mt-[2pt] text-[7.5pt] break-all text-[#333]"><a href={url}>{url}</a></p>
         </div>}
       </footer>
     </div>

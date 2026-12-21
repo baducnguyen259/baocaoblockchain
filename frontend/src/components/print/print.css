@@ -1,13 +1,5 @@
-/* Ẩn khi hiển thị bình thường trên màn hình */
-.print-sheet {
-  display: none;
-}
+@reference "tailwindcss";
 
-/* ═══════════════════════════════════════════
-   Print layout — chỉ hiện khi in / lưu PDF
-   ═══════════════════════════════════════════ */
-
-/* Khổ giấy và lề — Chrome/Edge dùng @page để tránh nội dung bị cắt */
 @page {
   size: A4;
   margin: 15mm 20mm;
@@ -18,161 +10,48 @@
   margin: 12mm;
 }
 
+@layer components {
+  .print-sheet { @apply hidden; }
+
+  @media print {
+    .print-sheet {
+      @apply block w-full bg-white text-[11pt] leading-[1.5] text-black;
+      font-family: "Times New Roman", Times, serif;
+    }
+    .print-sheet-detailed { @apply text-[10pt] leading-[1.3]; page: transcript-detail; }
+    .ps-header { @apply mb-[12pt] flex break-inside-avoid items-start justify-between gap-[12pt] border-b-[2pt] border-black pb-[10pt]; }
+    .ps-header h1 { @apply text-[17pt] font-bold tracking-[1pt]; }
+    .print-sheet-detailed .ps-header { @apply mb-[8pt] pb-[6pt]; }
+    .ps-qr { @apply text-center; }
+    .ps-qr img { @apply block; }
+    .ps-qr small { @apply mt-[2pt] block text-[7pt] text-[#555]; }
+    .ps-info { @apply mb-[12pt] grid break-inside-avoid grid-cols-2 gap-x-[20pt] gap-y-[5pt]; }
+    .ps-info div { @apply flex gap-[6pt]; }
+    .ps-info dd { @apply m-0; }
+    .ps-info dt { @apply font-bold whitespace-nowrap after:content-[':']; }
+
+    .ps-table { @apply mb-[12pt] text-[10pt]; }
+    .ps-table tbody tr { @apply break-inside-avoid; }
+    .ps-table :is(th, td) { @apply border border-[#666] px-[7pt] py-[4pt] text-left [font-size:inherit]; }
+    .ps-table th { @apply bg-[#e8e8e8] font-bold whitespace-normal text-black; }
+    .ps-table tfoot td { @apply bg-[#f0f0f0]; }
+    .ps-detailed-table { @apply mb-[8pt] text-[9pt]; }
+    .ps-detailed-table :is(th, td) { @apply px-[4pt] py-[2pt] text-center; }
+    .ps-detailed-table tbody td:nth-child(2) { @apply whitespace-nowrap; }
+    .ps-detailed-table tbody td:nth-child(3) { @apply w-1/4 text-left; }
+
+    .ps-combined .ps-header { @apply break-after-avoid items-center; }
+    .ps-combined .ps-header .ps-info { @apply mt-[12pt] mb-0 grid-cols-1; }
+    .ps-combined .ps-table:not(.ps-detailed-table) { @apply table-fixed leading-[1.24]; }
+    .ps-combined .ps-table:not(.ps-detailed-table) :is(th, td) { @apply px-[6pt] py-[2.5pt] wrap-anywhere; }
+    .ps-combined .ps-table:not(.ps-detailed-table) th:first-child { @apply w-[21%]; }
+    .ps-combined .ps-table:not(.ps-detailed-table) th:nth-child(3) { @apply w-[13%]; }
+    .ps-combined .ps-table:not(.ps-detailed-table) th:last-child { @apply w-[17%]; }
+    .ps-combined .ps-table tfoot { @apply table-row-group break-before-avoid; }
+  }
+}
+
 @media print {
-  :root, :root[data-theme="dark"] { background: #fff; color-scheme: light; }
-  /* Ẩn toàn bộ app shell (sidebar + main) thay vì dùng visibility trick
-     để print-sheet ở normal document flow, paginate tự nhiên */
-  .shell {
-    display: none !important;
-  }
-
-  /* print-sheet ở normal flow: trình duyệt tự phân trang khi nội dung vượt chiều cao */
-  .print-sheet {
-    display: block !important;
-    width: 100%;
-    font-family: "Times New Roman", Times, serif;
-    font-size: 11pt;
-    line-height: 1.5;
-    color: #000;
-    background: #fff;
-    /* KHÔNG dùng position: fixed/absolute — để nội dung chảy tự nhiên qua nhiều trang */
-  }
-
-  .ps-combined .ps-header { align-items: center; break-after: avoid; }
-  .ps-combined .ps-header .ps-info { grid-template-columns: 1fr; margin: 12pt 0 0; }
-  .ps-combined .ps-header-text { overflow-wrap: anywhere; }
-  .ps-semester { break-inside: avoid; margin-bottom: 12pt; }
-  .ps-semester h2 { break-after: avoid; font-size: 12pt; margin-bottom: 4pt; }
-  .ps-semester .ps-table:not(.ps-detailed-table) { table-layout: fixed; line-height: 1.24; }
-  .ps-semester .ps-table:not(.ps-detailed-table) :is(th, td) { padding: 2.5pt 6pt; overflow-wrap: anywhere; }
-  .ps-semester .ps-table:not(.ps-detailed-table) th:first-child { width: 21%; }
-  .ps-semester .ps-table:not(.ps-detailed-table) th:nth-child(3) { width: 13%; }
-  .ps-semester .ps-table:not(.ps-detailed-table) th:last-child { width: 17%; }
-  .ps-semester .ps-table tfoot { display: table-row-group; break-before: avoid; }
-  .print-sheet-detailed { page: transcript-detail; font-size: 10pt; line-height: 1.3; }
-  .print-sheet-detailed .ps-header { margin-bottom: 8pt; padding-bottom: 6pt; }
-
-  /* ── Header ── */
-  .ps-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 12pt;
-    border-bottom: 2pt solid #000;
-    padding-bottom: 10pt;
-    margin-bottom: 12pt;
-    break-inside: avoid;        /* không cắt header qua trang */
-    page-break-inside: avoid;
-  }
-
-  .ps-header-text { flex: 1; }
-
-  .ps-institution {
-    font-size: 13pt;
-    font-weight: bold;
-    margin: 0 0 4pt 0;
-    text-transform: uppercase;
-  }
-
-  .ps-header h1 {
-    font-size: 17pt;
-    font-weight: bold;
-    margin: 0;
-    letter-spacing: 1pt;
-  }
-
-  .ps-term { margin: 3pt 0 0 0; font-style: italic; color: #333; }
-
-  .ps-qr { text-align: center; }
-  .ps-qr img { display: block; }
-  .ps-qr small { display: block; font-size: 7pt; margin-top: 2pt; color: #555; }
-
-  /* ── Thông tin sinh viên ── */
-  .ps-info {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 5pt 20pt;
-    margin-bottom: 12pt;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  .ps-info div { display: flex; gap: 6pt; }
-  .ps-info dd { margin: 0; }
-  .ps-info dt { font-weight: bold; white-space: nowrap; }
-  .ps-info dt::after { content: ":"; }
-
-  /* ── Bảng học phần ── */
-  .ps-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-bottom: 12pt;
-    font-size: 10pt;
-  }
-
-  /* thead lặp lại trên mỗi trang khi bảng dài */
-  .ps-table thead {
-    display: table-header-group;
-  }
-
-  /* tfoot xuất hiện ở cuối bảng cuối cùng */
-  .ps-table tfoot {
-    display: table-footer-group;
-  }
-
-  /* Không cắt giữa chừng một dòng học phần */
-  .ps-table tbody tr {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  .ps-table th,
-  .ps-table td {
-    border: 1px solid #666;
-    padding: 4pt 7pt;
-    text-align: left;
-    font-size: inherit;
-  }
-
-  .ps-table th { background: #e8e8e8; color: #000; font-weight: bold; white-space: normal; }
-  .ps-table tfoot td { background: #f0f0f0; }
-  .ps-table .center { text-align: center; }
-  .ps-detailed-table { font-size: 9pt; margin-bottom: 8pt; }
-  .ps-detailed-table th,
-  .ps-detailed-table td { padding: 2pt 4pt; text-align: center; }
-  .ps-table tbody tr:last-child td { border-bottom: 1px solid #666; }
-  .ps-detailed-table tbody td:nth-child(2) { white-space: nowrap; }
-  .ps-detailed-table tbody td:nth-child(3) { width: 25%; text-align: left; }
-  .ps-term-summary { row-gap: 3pt; margin-bottom: 8pt; }
-
-  /* ── Footer blockchain ── */
-  .ps-footer {
-    border-top: 1pt solid #aaa;
-    padding-top: 8pt;
-    margin-top: 4pt;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  .ps-chain-label {
-    font-weight: bold;
-    font-size: 9pt;
-    text-transform: uppercase;
-    letter-spacing: 0.5pt;
-    margin: 0 0 3pt 0;
-  }
-
-  .ps-fingerprint {
-    font-family: "Courier New", Courier, monospace;
-    font-size: 7.5pt;
-    word-break: break-all;
-    margin: 0 0 3pt 0;
-    background: #f5f5f5;
-    padding: 2pt 4pt;
-    border-radius: 2pt;
-  }
-
-  .ps-chain-meta { font-size: 8pt; color: #333; margin: 0 0 2pt 0; }
-  .ps-verify-url { font-size: 7.5pt; color: #333; margin: 2pt 0 0 0; word-break: break-all; }
-  .ps-revoked { color: #c00; font-weight: bold; font-size: 10pt; margin: 3pt 0; }
+  :root, :root[data-theme="dark"] { @apply bg-white scheme-light; }
+  .shell { @apply hidden!; }
 }
