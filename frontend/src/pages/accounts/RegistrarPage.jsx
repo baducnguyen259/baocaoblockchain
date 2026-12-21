@@ -77,12 +77,12 @@ export function RegistrarPage({ chain, account, writing, setWriting }) {
             <input name="wallet" placeholder="0x…" required maxLength={42} disabled={writing} />
           </label>}
           <label>Mật khẩu
-            <input type="password" name="password" autoComplete="new-password" placeholder="Tối thiểu 12 ký tự"
-              required minLength={12} maxLength={256} disabled={writing} />
+            <input type="password" name="password" autoComplete="new-password" placeholder="Tối thiểu 8 ký tự"
+              required minLength={8} maxLength={256} disabled={writing} />
           </label>
           <label>Nhập lại mật khẩu
             <input type="password" name="repeatPassword" autoComplete="new-password"
-              required minLength={12} maxLength={256} disabled={writing} />
+              required minLength={8} maxLength={256} disabled={writing} />
           </label>
           {!chain.isLive && <p className="span-two">Mỗi tài khoản giáo vụ được liên kết với một ví riêng.</p>}
           <button className="button primary" disabled={writing || loading} type="submit">Cấp tài khoản giáo vụ</button>

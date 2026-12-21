@@ -54,7 +54,7 @@ Sao lưu cả thư mục `database/demo/` và các tệp `database/campus-*.sqli
 
 ## Kịch bản trình bày
 
-1. Đăng nhập `phongdaotao`, mở **Giáo vụ**, nhập tên đăng nhập và mật khẩu từ 12 ký tự rồi chọn **Cấp tài khoản giáo vụ**. Bản demo tự gán ví riêng. Trên Sepolia, nhập địa chỉ ví của giáo vụ và ký giao dịch cấp quyền bằng ví quản trị. Khi danh sách hiện **Đã cấp quyền**, đăng xuất rồi đăng nhập bằng tài khoản mới.
+1. Đăng nhập `phongdaotao`, mở **Giáo vụ**, nhập tên đăng nhập và mật khẩu từ 8 ký tự rồi chọn **Cấp tài khoản giáo vụ**. Bản demo tự gán ví riêng. Trên Sepolia, nhập địa chỉ ví của giáo vụ và ký giao dịch cấp quyền bằng ví quản trị. Khi danh sách hiện **Đã cấp quyền**, đăng xuất rồi đăng nhập bằng tài khoản mới.
 2. Trong **Phát hành**, nhập thông tin sinh viên, học kỳ và điểm hoặc chọn tệp CSV, phát hành và tải tệp JSON. Đăng xuất, mở **Xác minh** và chọn tệp vừa tải. Kết quả hợp lệ hiện cùng họ tên, học phần, điểm, mã xác thực và địa chỉ phát hành.
 3. Tạo một bản sao của tệp, sửa một `scoreHundredths` nhưng giữ nguyên mã xác thực. Xác minh bản sao để thấy hệ thống phát hiện nội dung bị thay đổi. Giá trị 850 biểu diễn điểm 8,50.
 4. Đăng nhập lại bằng tài khoản vừa cấp bảng điểm, mở **Nhật ký**, đối chiếu mã xác thực rồi thu hồi bản vừa cấp. Xác minh lại tệp gốc để thấy trạng thái **Đã thu hồi**.

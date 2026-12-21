@@ -29,7 +29,7 @@ async function request(api, url, { data, cookie, requestOrigin = origin } = {}) 
 
 test("only an administrator can provision a registrar with a separate wallet and an active grant", async () => {
   const admin = `0x${"33".repeat(20)}`;
-  const password = "registrar-test-password";
+  const password = "test1234";
   const sessions = new Map([["a".repeat(43), { username: "admin", wallet: admin }]]);
   const cookie = `__Host-office_session=${"a".repeat(43)}`;
   let registrar;
@@ -51,7 +51,7 @@ test("only an administrator can provision a registrar with a separate wallet and
   const api = createOfficeApi({ store, registry, registryId, origin });
   const data = { username: "giaovu.cntt", password, wallet };
   assert.equal((await request(api, "/registrars", { data })).status, 401);
-  for (const invalid of [{ wallet: admin }, { wallet: "invalid" }, { password: "short" }, { username: "x" }]) {
+  for (const invalid of [{ wallet: admin }, { wallet: "invalid" }, { password: "test123" }, { password: "x".repeat(257) }, { username: "x" }]) {
     assert.equal((await request(api, "/registrars", { cookie, data: { ...data, ...invalid } })).status, 400);
   }
   const created = await request(api, "/registrars", { cookie, data });

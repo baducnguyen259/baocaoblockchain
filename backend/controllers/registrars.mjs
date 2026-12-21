@@ -14,8 +14,8 @@ export async function registrars(request, response, { store, registry, demoCooki
   const data = await readJson(request);
   const username = typeof data?.username === "string" ? data.username.trim().toLowerCase() : "";
   if (!OFFICE_USER.test(username)) throw fail(400, "Tên đăng nhập cần 3–64 ký tự gồm chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.");
-  if (typeof data.password !== "string" || data.password.length < 12 || data.password.length > 256) {
-    throw fail(400, "Mật khẩu cần từ 12 đến 256 ký tự.");
+  if (typeof data.password !== "string" || data.password.length < 8 || data.password.length > 256) {
+    throw fail(400, "Mật khẩu cần từ 8 đến 256 ký tự.");
   }
   let wallet;
   // Bản demo tự chọn ví thử nghiệm còn trống. Trên Sepolia, quản trị viên phải cung cấp địa chỉ ví.
