@@ -49,7 +49,7 @@ export async function createDemoOffice({ registry, ledger, registryId, signers, 
       .map(({ username, wallet }) => ({ username, wallet })),
     createRegistrar(username, passwordHash) {
       if (users.has(username)) return null;
-      if (!available.length) throw Object.assign(new Error("Đã dùng hết ví giáo vụ của phiên demo."), { status: 409 });
+      if (!available.length) throw Object.assign(new Error("Đã dùng hết ví giảng viên của phiên demo."), { status: 409 });
       const wallet = available.shift().address;
       users.set(username, { username, wallet, password_hash: passwordHash });
       return { username, wallet };

@@ -14,7 +14,7 @@ const groups = [
     ["students", "Sinh viên", UsersRound],
     ["records", "Hồ sơ", Archive],
     ["approvals", "Đồng ký", Signature],
-    ["registrars", "Giáo vụ", UserRoundCog]
+    ["registrars", "Giảng viên", UserRoundCog]
   ]],
   ["Tra cứu", [
     ["portal", "Cổng sinh viên", GraduationCap],
@@ -99,7 +99,7 @@ export function AppShell({ route, onRouteChange, showIssue, manageRegistrars, ne
           {toggle}
           {staff ? <>
             <div className="flex items-center gap-3 border-l pl-[18px] text-[.88rem] max-[651px]:gap-2 max-[651px]:pl-2.5"><span className="grid size-[38px] place-items-center rounded-full bg-tint font-bold text-primary max-[651px]:size-8">{staff.username[0].toUpperCase()}</span>
-              <div><strong className="block max-w-[18ch] truncate text-[.89rem] max-[651px]:max-w-[13ch]">{staff.username}</strong><small className={caption}>{manageRegistrars ? "Phòng đào tạo" : "Giáo vụ"}</small></div></div>
+              <div><strong className="block max-w-[18ch] truncate text-[.89rem] max-[651px]:max-w-[13ch]">{staff.username}</strong><small className={caption}>{manageRegistrars ? "Phòng đào tạo" : "Giảng viên"}</small></div></div>
             <button type="button" className={tool} aria-label="Đăng xuất" title="Đăng xuất" disabled={writing} onClick={onLogout}><LogOut/></button>
           </> : route !== "portal" && <button className="button secondary" onClick={() => onRouteChange("login")}><LogIn/>Đăng nhập</button>}
         </div>

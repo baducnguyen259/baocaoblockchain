@@ -84,7 +84,7 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
       db.prepare("INSERT OR IGNORE INTO pdf VALUES(?,?)").run(hash(bytes),file.fingerprint);
       return ok({ data: bytes.toString("base64") });
     }
-    if (!staff || !await registry.canIssue(staff.wallet)) throw fail(403,"Cần quyền giáo vụ.");
+    if (!staff || !await registry.canIssue(staff.wallet)) throw fail(403,"Cần quyền giảng viên.");
     const issuer = staff.wallet;
     if (req.method === "GET" && path === "students") return ok(await directory(issuer));
     if (req.method === "GET" && path === "queue") {

@@ -34,7 +34,7 @@ export function OfficeLogin({ loading, onLogin, navigate }) {
     <div className="grid place-items-center px-9 pt-28 pb-[68px] max-[821px]:min-h-svh max-[821px]:px-[22px] max-[821px]:pt-[108px] max-[821px]:pb-[100px]">
       <div className="w-full max-w-[415px] min-w-0">
         <h1 className="text-[2.27rem] max-[421px]:text-[1.9rem]" id="login-title">Đăng nhập</h1>
-        <p className="mt-2.5 mb-[26px] leading-[1.6] text-muted">{student ? "Dùng tài khoản sinh viên do phòng đào tạo cấp." : "Dành cho cán bộ phòng đào tạo và giáo vụ."}</p>
+        <p className="mt-2.5 mb-[26px] leading-[1.6] text-muted">{student ? "Dùng tài khoản sinh viên do phòng đào tạo cấp." : "Dành cho cán bộ phòng đào tạo và giảng viên."}</p>
         <div className="mb-[26px] flex gap-1 rounded-xl bg-canvas p-1" role="group" aria-label="Loại tài khoản">
           {["Cán bộ","Sinh viên"].map((label,i) => <button className="access-button flex-1 rounded-[9px] text-[.93rem] aria-pressed:bg-surface aria-pressed:font-semibold aria-pressed:text-primary aria-pressed:shadow-[0_1px_5px_#10386b20]" key={label} type="button" disabled={busy}
             aria-pressed={student === Boolean(i)} onClick={() => {setStudent(Boolean(i)); setStatus(null);}}>

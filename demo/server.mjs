@@ -34,7 +34,7 @@ try {
     chainId: Number((await client.getNetwork()).chainId),
     accounts: [
       { address: office.address, label: "Phòng đào tạo" },
-      { address: registrar.address, label: "Giáo vụ" },
+      { address: registrar.address, label: "Giảng viên" },
       { address: visitor.address, label: "Khách xác minh" }
     ]
   };
