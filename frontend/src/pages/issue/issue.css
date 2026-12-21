@@ -55,37 +55,6 @@
 .info-note > span { font-weight: 700; }
 .info-note p { font-size: .9rem; line-height: 1.45; }
 
-.batch-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.batch-controls .button.primary { width: auto; }
-.batch-upload { cursor:pointer; position:relative; }
-.batch-upload:focus-within { outline:2px solid var(--primary); outline-offset:3px; }
-#batch-status { margin-top: 10px; }
-.batch-errors { max-height: 16rem; overflow: auto; color: var(--danger-text); padding-inline-start: 24px; }
-.batch-preview { margin-top: 16px; }
-.batch-preview select { width: 100%; }
-.batch-identity {
-  margin-top: 14px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-.batch-identity h3 { margin: 0 0 12px; font-size: 1rem; }
-.batch-identity .button { margin-top: 12px; }
-.batch-results { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
-.batch-results summary { cursor: pointer; color: var(--primary-deep); padding: 8px 0; }
-.batch-results .issued-qr .button.primary { width: auto; }
-.batch-results li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  padding: 10px;
-  border-radius: 7px;
-  background: var(--surface-blue);
-  font-size: .9rem;
-}
-.batch-result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
-
 @media (max-width: 1000px) {
   .issue-side {position:static;}
   .issue-grid { grid-template-columns: 1fr; }

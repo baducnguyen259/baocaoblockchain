@@ -92,9 +92,9 @@ export function CsvIssuance({ chain, writing, permission, correction, issueBatch
             : batchFiles.length ? `Phát hành ${batchFiles.length} bảng điểm` : "Phát hành hàng loạt"}
         </button>
       </div>
-      <Feedback id="batch-status" status={batchStatus} />
+      <Feedback className="mt-2.5" id="batch-status" status={batchStatus} />
       {canFillBatchIdentity && (
-        <div className="batch-identity">
+        <div className="mt-3.5 rounded-lg border p-3.5 [&_h3]:mt-0 [&_h3]:mb-3 [&_h3]:text-[1rem] [&_.button]:mt-3">
           <h3>Thông tin sinh viên còn thiếu</h3>
           <div className="field-grid">
             {studentFields.filter(({ name }) => missingIdentityFields.has(name))
@@ -117,12 +117,12 @@ export function CsvIssuance({ chain, writing, permission, correction, issueBatch
       {missingCsvIdentity && !canFillBatchIdentity &&
         <p>Điền thông tin còn thiếu cho từng sinh viên trong CSV rồi tải lại để phát hành.</p>}
       {batchErrors.length > 0 && (
-        <ul className="batch-errors" aria-label="Lỗi trong tệp CSV">
+        <ul className="max-h-[16rem] overflow-auto ps-6 text-error" aria-label="Lỗi trong tệp CSV">
           {batchErrors.map((error) => <li key={error}>{error}</li>)}
         </ul>
       )}
       {preview && (
-        <div className="batch-preview">
+        <div className="mt-4 [&_select]:w-full">
           <label>
             Xem trước bảng điểm
             <select value={previewIndex} onChange={(event) => setPreviewIndex(Number(event.target.value))}>
@@ -153,13 +153,13 @@ export function CsvIssuance({ chain, writing, permission, correction, issueBatch
         </div>
       )}
       {batchIssued.length > 0 && (
-        <div className="batch-results">
+        <div className="mt-3 grid list-none gap-1.5 p-0 [&_li]:flex [&_li]:flex-wrap [&_li]:items-center [&_li]:gap-3 [&_li]:rounded-[7px] [&_li]:bg-soft [&_li]:p-2.5 [&_li]:text-[.9rem] [&_summary]:cursor-pointer [&_summary]:py-2 [&_summary]:text-deep [&_.primary]:w-auto">
           {[...issuedByStudent.entries()].map(([key, files]) => files.length > 1 &&
             <IssuedSet key={key} files={files} origin={chain.config.verificationOrigin}
               onPrint={() => printIssued(files, setBatchStatus)} />)}
           <details open={batchIssued.length === issuedByStudent.size}>
             <summary>Mã QR và tệp JSON từng học kỳ</summary>
-            <ul className="batch-results">
+            <ul className="mt-3 grid list-none gap-1.5 p-0 [&_li]:flex [&_li]:flex-wrap [&_li]:items-center [&_li]:gap-3 [&_li]:rounded-[7px] [&_li]:bg-soft [&_li]:p-2.5 [&_li]:text-[.9rem] [&_summary]:cursor-pointer [&_summary]:py-2 [&_summary]:text-deep [&_.primary]:w-auto">
               {batchIssued.map((file) => {
                 const url = verificationUrl(file);
                 const studentFiles = issuedByStudent.get(studentKey(file));
@@ -168,7 +168,7 @@ export function CsvIssuance({ chain, writing, permission, correction, issueBatch
                     <QrCode value={url} size={112} />
                     <div>
                       <strong>{file.transcript.studentId} · {file.transcript.studentName} · {file.transcript.term}</strong>
-                      <div className="batch-result-actions">
+                      <div className="flex flex-wrap items-center gap-x-3.5">
                         <a className="button plain" href={url} target="_blank" rel="noopener">Mở link xác minh</a>
                         <button type="button" className="button plain" onClick={() => copyVerificationLink(url, setBatchStatus)}>
                           Sao chép link

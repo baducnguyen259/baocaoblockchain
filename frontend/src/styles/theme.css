@@ -136,3 +136,9 @@
   }
   .credential input { @apply h-12 w-full border-0 bg-transparent px-3 py-0 font-normal text-ink outline-none; }
 }
+
+@layer components {
+  .batch-controls { @apply flex flex-wrap items-center gap-2.5; }
+  .batch-controls .button.primary { @apply w-auto; }
+  .batch-upload { @apply relative cursor-pointer focus-within:outline-2 focus-within:outline-offset-[3px] focus-within:outline-primary; }
+}
