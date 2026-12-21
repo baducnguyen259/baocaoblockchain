@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { createOfficeApi } from "../backend/routes/office.mjs";
+import { createOfficeApi, validOfficeOrigin } from "../backend/routes/office.mjs";
 import { readJson } from "../backend/middlewares/http.mjs";
 import { sessionToken } from "../backend/middlewares/session.mjs";
 import { hashPassword } from "../backend/services/password.mjs";
@@ -69,7 +69,7 @@ export async function createDemoOffice({ registry, ledger, registryId, signers, 
       const calls = Array.isArray(payload) ? payload : [payload];
       for (const call of calls) {
         if (readMethods.has(call?.method)) continue;
-        if (call?.method !== "eth_sendTransaction" || request.headers.origin !== origin ||
+        if (call?.method !== "eth_sendTransaction" || !validOfficeOrigin(request.headers, origin, cookie) ||
           !staff || call.params?.[0]?.from !== staff.wallet.toLowerCase()) {
           return response.writeHead(403).end();
         }

@@ -9,11 +9,12 @@ const origin = "https://office.example";
 const registryId = `0x${"11".repeat(32)}`;
 const wallet = `0x${"22".repeat(20)}`;
 
-async function request(api, url, { data, cookie, requestOrigin = origin } = {}) {
+async function request(api, url, { data, cookie, requestOrigin = origin, host } = {}) {
   const method = data === undefined ? "GET" : "POST";
   const stream = Readable.from(data === undefined ? [] : [Buffer.from(JSON.stringify(data))]);
   Object.assign(stream, { url, method, headers: {
     origin: requestOrigin,
+    host,
     cookie,
     "content-type": "application/json"
   }, socket: { remoteAddress: "127.0.0.1" } });
@@ -26,6 +27,18 @@ async function request(api, url, { data, cookie, requestOrigin = origin } = {}) 
   await api(stream, response);
   return { status: response.status, body: response.body, cookie: headers["Set-Cookie"] };
 }
+
+test("only demo accepts localhost on its own host and port", async () => {
+  const options = { origin: "http://127.0.0.1:5173", registryId };
+  const demo = createOfficeApi({ ...options, demoCookie: "demo_session" });
+  const local = { data: {}, host: "localhost:5173", requestOrigin: "http://localhost:5173" };
+  assert.equal((await request(demo, "/logout", local)).status, 200);
+  assert.equal((await request(createOfficeApi(options), "/logout", local)).status, 403);
+  assert.equal((await request(demo, "/logout", { ...local, host: "127.0.0.1:5173" })).status, 403);
+  for (const requestOrigin of ["http://localhost:5174", "http://localhost.example:5173", "null", ""]) {
+    assert.equal((await request(demo, "/logout", { ...local, requestOrigin })).status, 403);
+  }
+});
 
 test("only an administrator can provision a registrar with a separate wallet and an active grant", async () => {
   const admin = `0x${"33".repeat(20)}`;

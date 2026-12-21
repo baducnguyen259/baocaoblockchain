@@ -4,6 +4,14 @@ import { registrars } from "../controllers/registrars.mjs";
 import { fail, send } from "../middlewares/http.mjs";
 import { createSession, sessionToken } from "../middlewares/session.mjs";
 
+export function validOfficeOrigin(headers, origin, demoCookie) {
+  if (headers.origin === origin) return true;
+  if (!demoCookie) return false;
+  const local = new URL(origin);
+  local.hostname = "localhost";
+  return headers.host === local.host && headers.origin === local.origin;
+}
+
 /**
  * Tạo bộ xử lý cho nhóm API /office, dùng chung cấu hình phiên và bộ đếm
  * đăng nhập giữa các yêu cầu. Bản demo và bản Sepolia cung cấp kho dữ liệu riêng.
@@ -19,7 +27,9 @@ export function createOfficeApi(options) {
       const url = new URL(request.url, origin);
       const { pathname } = url;
       const method = request.method;
-      if (method !== "GET" && request.headers.origin !== origin) throw fail(403, "Nguồn gửi yêu cầu không hợp lệ.");
+      if (method !== "GET" && !validOfficeOrigin(request.headers, origin, demoCookie)) {
+        throw fail(403, "Nguồn gửi yêu cầu không hợp lệ.");
+      }
       // Đăng nhập và đăng xuất vẫn xử lý được khi người dùng chưa có phiên hoặc phiên đã hết hạn.
       if (method === "POST" && pathname === "/login") return await login(request, response);
       const token = sessionToken(request, cookie);
