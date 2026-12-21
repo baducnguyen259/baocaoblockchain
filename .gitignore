@@ -1,0 +1,9 @@
+node_modules/
+dist/
+artifacts/
+cache/
+.env
+.env.local
+frontend/public/deployment.json
+database/demo/
+database/*.sqlite*

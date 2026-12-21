@@ -1,0 +1,39 @@
+{
+  "name": "so-bang-diem-blockchain",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "imports": {
+    "#shared/*": "./shared/*"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:demo": "node demo/server.mjs",
+    "start": "node --env-file-if-exists=.env backend/server.js",
+    "office:user": "node --env-file-if-exists=.env backend/scripts/create-office-user.mjs",
+    "deploy:sepolia": "node --env-file-if-exists=.env blockchain/scripts/deploy-sepolia.mjs",
+    "deploy:sepolia:wallet": "node --env-file-if-exists=.env blockchain/scripts/deploy-with-wallet.mjs",
+    "build": "vite build",
+    "test": "node --test tests/*.test.mjs blockchain/tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "^5.3.1",
+    "dejavu-fonts-ttf": "^2.37.3",
+    "ethers": "^6.15.0",
+    "lucide-react": "^1.94.0",
+    "pdfkit": "^0.21.0",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "hardhat": "3.1.0",
+    "solc": "0.8.35",
+    "vite": "^7.2.0"
+  }
+}

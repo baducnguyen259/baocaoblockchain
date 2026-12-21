@@ -1,0 +1,29 @@
+import { QrCode } from "../../components/ui/QrCode.jsx";
+import { downloadTranscriptSet, transcriptSetUrl } from "../../utils/format.js";
+
+export function IssuedSet({ files, origin, onPrint }) {
+  const url = transcriptSetUrl(files, origin);
+  const { studentId, studentName } = files[0].transcript;
+  return (
+    <div className="issued-qr">
+      <strong>{studentId} · {studentName}</strong>
+      <QrCode value={url} size={176} />
+      <a href={url} target="_blank" rel="noopener">Xác minh {files.length} học kỳ</a>
+      <button type="button" className="button primary" onClick={onPrint}>
+        In / Lưu PDF {files.length} học kỳ có QR
+      </button>
+      <button type="button" className="button plain" onClick={() => downloadTranscriptSet(files)}>
+        Tải JSON {files.length} học kỳ
+      </button>
+    </div>
+  );
+}
+
+export async function copyVerificationLink(url, setFeedback) {
+  try {
+    await navigator.clipboard.writeText(url);
+    setFeedback({ text: "Đã sao chép liên kết xác minh.", tone: "good" });
+  } catch {
+    setFeedback({ text: url });
+  }
+}

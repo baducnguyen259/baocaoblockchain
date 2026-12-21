@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 500" fill="none">
+  <defs>
+    <linearGradient id="paper" x2=".6" y2="1"><stop stop-color="white"/><stop offset=".58" stop-color="#f1f9ff"/><stop offset="1" stop-color="#bddfff"/></linearGradient>
+    <linearGradient id="edge" x2=".1" y2="1"><stop stop-color="#d5ffff"/><stop offset="1" stop-color="#388afa"/></linearGradient>
+    <linearGradient id="tile" x2="1" y2=".35"><stop stop-color="#6feaff"/><stop offset=".5" stop-color="#237df8"/><stop offset="1" stop-color="#36c6ff"/></linearGradient>
+    <linearGradient id="side"><stop stop-color="#53b9ff"/><stop offset=".46" stop-color="#1272ff"/><stop offset=".5" stop-color="#6adfff"/><stop offset=".53" stop-color="#1857e3"/><stop offset="1" stop-color="#43afff"/></linearGradient>
+    <linearGradient id="shield" x2=".95" y2=".95"><stop stop-color="#52e5ff"/><stop offset=".45" stop-color="#188afb"/><stop offset="1" stop-color="#0738be"/></linearGradient>
+    <linearGradient id="cube" x2=".5" y2="1"><stop stop-color="#d2ffff"/><stop offset="1" stop-color="#44afff"/></linearGradient>
+    <filter id="shadow" x="-.5" y="-.5" width="2" height="2"><feDropShadow dx="2" dy="17" stdDeviation="17" flood-color="#00135e" flood-opacity=".48"/></filter>
+    <filter id="blur" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="6"/></filter>
+    <g id="block" stroke="#9eeaff" stroke-linejoin="round">
+      <path d="M0 0 37-20 74 0 37 20Z" fill="url(#cube)"/>
+      <path d="M0 0 37 20V62L0 42Z" fill="url(#shield)"/>
+      <path d="M74 0 37 20V62L74 42Z" fill="#1669ed"/>
+      <path d="M0 42 37 22 74 42M37-20V22" opacity=".38"/>
+    </g>
+    <path id="chip" d="M163 338Q151 331 164 324L319 247Q337 238 356 247L512 324Q526 331 512 338L357 418Q338 427 320 418Z"/>
+    <g id="layer" stroke="#9fe9ff" stroke-width="1.5">
+      <path d="M158 331V346Q158 350 164 353L320 432Q338 441 357 432L512 353Q519 349 519 346V331" fill="url(#side)"/>
+      <use href="#chip" fill="url(#tile)"/>
+    </g>
+    <path id="badge" d="M0 0Q30 21 70 26V77Q68 134 0 168Q-68 134-70 77V26Q-30 21 0 0Z"/>
+    <g id="node"><circle r="10" fill="#96ffff" filter="url(#blur)"/><circle r="4" fill="white"/></g>
+    <path id="sheet" d="M0 15Q0 0 15 0H176L235 59V280Q235 295 220 295H15Q0 295 0 280Z"/>
+  </defs>
+  <g stroke="#83dbff" stroke-width="1.5">
+    <path d="M-10 242 113 302 224 248M175 156 45 220 195 296M48 445 150 390 245 438 333 392M407 414 506 467 680 379M500 337 609 282 546 250 670 188M439 246 530 201 617 244" opacity=".4"/>
+    <path d="M0 382 92 336 182 382 255 346M114 190 216 241 306 196M442 274 566 212 566 137M436 382 561 318 670 373" stroke="#b2faff" stroke-width="2.4"/>
+    <path d="M55 76 191 144 345 68 535 163M115 293V187L247 121M560 319V196M107 337V225M611 274V132M190 391V292" stroke-dasharray="4 7" opacity=".7"/>
+  </g>
+  <use href="#node" x="182" y="382"/><use href="#node" x="561" y="318"/><use href="#node" x="547" y="249"/>
+  <use href="#node" x="115" y="293"/><use href="#node" x="509" y="465"/>
+  <use href="#block" transform="translate(76 158) scale(.89)"/>
+  <use href="#block" transform="translate(540 100) scale(.68)"/>
+  <use href="#block" transform="translate(585 297) scale(.88)"/>
+  <use href="#block" transform="translate(90 317) scale(.58)"/>
+  <g filter="url(#shadow)">
+    <use href="#layer" y="42" opacity=".55"/>
+    <use href="#layer" y="20" opacity=".84"/>
+    <use href="#layer"/>
+    <use href="#chip" transform="translate(44 42) scale(.87)" stroke="#bbf8ff" stroke-width="2" opacity=".6"/>
+  </g>
+  <g transform="translate(235 22) skewY(10)" filter="url(#shadow)">
+    <use href="#sheet" transform="translate(-21 17)" fill="#50b7ff" stroke="#9cf6ff" stroke-width="2"/>
+    <use href="#sheet" transform="translate(-7 5)" fill="url(#edge)" stroke="#bbf3ff"/>
+    <use href="#sheet" fill="url(#paper)" stroke="white" stroke-width="2"/>
+    <path d="M176 0V45Q176 59 190 59H235" fill="url(#edge)"/>
+    <g transform="translate(72 25)" fill="#1764d5">
+      <path d="M0 20 45 0 90 20 45 40Z"/>
+      <path d="M17 33V48Q45 67 73 48V33L45 45Z"/>
+      <path d="M86 21V47" stroke="#1764d5" stroke-width="4"/><circle cx="86" cy="48" r="4"/>
+    </g>
+    <rect x="47" y="100" width="141" height="10" rx="5" fill="#337cef"/>
+    <path d="M75 125H159M30 162H124M30 186H112M30 210H137M30 234H105" stroke="#a0c8f6" stroke-width="8" stroke-linecap="round"/>
+    <path d="M29 270Q66 215 50 266T83 256Q80 277 102 263L125 263" stroke="#2872e4" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(449 223) skewY(-12)" filter="url(#shadow)">
+    <use href="#badge" x="-9" y="-3" fill="#77ceff" stroke="#ddffff" stroke-width="3"/>
+    <use href="#badge" fill="url(#shield)" stroke="#befbff" stroke-width="4"/>
+    <use href="#badge" transform="translate(0 11) scale(.85)" stroke="#b4f5ff" stroke-width="1.8"/>
+    <path d="M-32 78-9 101 34 55" stroke="white" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

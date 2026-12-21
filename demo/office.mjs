@@ -1,0 +1,87 @@
+import { randomBytes } from "node:crypto";
+import { createOfficeApi } from "../backend/routes/office.mjs";
+import { readJson } from "../backend/middlewares/http.mjs";
+import { sessionToken } from "../backend/middlewares/session.mjs";
+import { hashPassword } from "../backend/services/password.mjs";
+
+const readMethods = new Set([
+  "eth_accounts", "eth_blockNumber", "eth_call", "eth_chainId", "eth_estimateGas", "eth_feeHistory",
+  "eth_gasPrice", "eth_getBalance", "eth_getBlockByHash", "eth_getBlockByNumber", "eth_getCode",
+  "eth_getLogs", "eth_getTransactionByHash", "eth_getTransactionCount", "eth_getTransactionReceipt",
+  "eth_maxPriorityFeePerGas", "net_version"
+]);
+
+export async function createDemoOffice({ registry, ledger, registryId, signers, origin, rpcUrl }) {
+  const cookie = `demo_session_${registryId.slice(2, 14)}`;
+  const users = ledger.users;
+  const sessions = new Map();
+  const available = signers.slice(3).filter(signer => ![...users.values()].some(user => user.wallet === signer.address));
+  for (const [index, username] of ["phongdaotao", "giaovu"].entries()) {
+    const password = username === "phongdaotao" ? "123456789" : randomBytes(12).toString("base64url");
+    users.set(username, { username, wallet: signers[index].address, password_hash: await hashPassword(password) });
+    console.log(`Đăng nhập demo ${username} · Mật khẩu phiên này: ${password}`);
+  }
+
+  const store = {
+    async confirmed(id, wallet) {
+      const files = [];
+      for (const file of ledger.documents.values()) {
+        if ((await registry.records(file.fingerprint)).issuer === wallet) files.push(file);
+      }
+      return files;
+    },
+    confirm(id, wallet, fingerprints, files) {
+      for (const file of files) ledger.documents.set(file.fingerprint, file);
+    },
+    credentials: (username) => users.get(username),
+    login(token, { username, wallet }, expiresAt) {
+      sessions.set(token, { staff: { username, wallet }, expiresAt });
+      return true;
+    },
+    session(token) {
+      const entry = sessions.get(token);
+      if (entry?.expiresAt > Date.now()) return entry.staff;
+      sessions.delete(token);
+      return null;
+    },
+    logout: (token) => sessions.delete(token),
+    registrars: (admin) => [...users.values()].filter(({ wallet }) => wallet !== admin)
+      .map(({ username, wallet }) => ({ username, wallet })),
+    createRegistrar(username, passwordHash) {
+      if (users.has(username)) return null;
+      if (!available.length) throw Object.assign(new Error("Đã dùng hết ví giáo vụ của phiên demo."), { status: 409 });
+      const wallet = available.shift().address;
+      users.set(username, { username, wallet, password_hash: passwordHash });
+      return { username, wallet };
+    }
+  };
+  const api = createOfficeApi({
+    store, registryId, origin, demoCookie: cookie,
+    registry: { record: fp => registry.records(fp), administrator: () => registry.administrator(), canIssue: (wallet) => registry.authorizedIssuers(wallet) }
+  });
+
+  // Hardhat unlocks its test wallets. Only forward writes by the signed-in wallet.
+  async function rpc(request, response) {
+    try {
+      if (request.method !== "POST") return response.writeHead(405).end();
+      const payload = await readJson(request, 1024 * 1024);
+      const staff = store.session(sessionToken(request, cookie));
+      const calls = Array.isArray(payload) ? payload : [payload];
+      for (const call of calls) {
+        if (readMethods.has(call?.method)) continue;
+        if (call?.method !== "eth_sendTransaction" || request.headers.origin !== origin ||
+          !staff || call.params?.[0]?.from !== staff.wallet.toLowerCase()) {
+          return response.writeHead(403).end();
+        }
+      }
+      const result = await fetch(rpcUrl, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+      });
+      if (calls.some(call => call.method === "eth_sendTransaction")) await ledger.save();
+      response.writeHead(result.status, { "Content-Type": "application/json" }).end(await result.text());
+    } catch (error) {
+      response.writeHead(error.status ?? 503).end();
+    }
+  }
+  return { api, rpc, currentStaff: request => store.session(sessionToken(request,cookie)) };
+}

@@ -1,0 +1,121 @@
+import { useEffect, useState } from "react";
+import { Campus } from "./pages/Campus.jsx";
+import { AppShell } from "./components/layout/AppShell.jsx";
+import { PrintTranscript } from "./components/print/PrintTranscript.jsx";
+import { HistoryPage } from "./pages/history/HistoryPage.jsx";
+import { IssuePage } from "./pages/issue/IssuePage.jsx";
+import { VerifyPage } from "./pages/verify/VerifyPage.jsx";
+import { isShareCode } from "#shared/shareCode.js";
+import { officeRequest } from "./services/office.js";
+import { OfficeLogin } from "./pages/auth/OfficeLogin.jsx";
+import { RegistrarPage } from "./pages/accounts/RegistrarPage.jsx";
+import { OfficeRecords } from "./pages/records/OfficeRecords.jsx";
+import { useChain } from "./hooks/useChain.js";
+import { useTranscriptPrint } from "./hooks/useTranscriptPrint.js";
+
+const isLive = import.meta.env.MODE !== "demo";
+
+export function App() {
+  const [query] = useState(() => new URLSearchParams(window.location.search));
+  const autoFingerprint = query.get("f") ?? "";
+  const [fragment, setFragment] = useState(() => window.location.hash.slice(1));
+  const shareCode = isShareCode(fragment) ? fragment : "";
+  const [requestedRoute, setRoute] = useState(() => (autoFingerprint || shareCode ? "verify" : "issue"));
+  const [writing, setWriting] = useState(false);
+  const [issuances, setIssuances] = useState(0);
+  const [correction, setCorrection] = useState(null);
+  const [staff, setStaff] = useState(undefined);
+  const [officeError, setOfficeError] = useState("");
+  const { chain, connectionError, account, selectedPermission, walletMismatch, connectingLive,
+    walletError, handleConnectMetaMask } = useChain(isLive, staff);
+  const { printData, preparePrint, clearPrint } = useTranscriptPrint(chain);
+
+  useEffect(() => {
+    let current = true;
+    function clearSession() {
+      setStaff(null);
+      setIssuances(0);
+      setCorrection(null);
+      clearPrint();
+    }
+    window.addEventListener("office-session-expired", clearSession);
+    officeRequest("session").then((session) => {
+      if (current) setStaff(session);
+    }).catch(() => {
+      if (current) clearSession();
+    });
+    return () => {
+      current = false;
+      window.removeEventListener("office-session-expired", clearSession);
+    };
+  }, []);
+
+  async function logout() {
+    setOfficeError("");
+    try {
+      await officeRequest("logout", {});
+      setStaff(null);
+      setIssuances(0);
+      setRoute("login");
+      setCorrection(null);
+      clearPrint();
+    } catch (error) {
+      setOfficeError(error.message);
+    }
+  }
+
+  useEffect(() => {
+    function updateShare() {
+      const code = window.location.hash.slice(1);
+      setFragment(code);
+      if (isShareCode(code)) setRoute("verify");
+    }
+    window.addEventListener("hashchange", updateShare);
+    return () => window.removeEventListener("hashchange", updateShare);
+  }, []);
+
+  const showIssue = Boolean(staff);
+  const manageRegistrars = Boolean(staff && !walletMismatch && account === chain?.administrator);
+  const needsLogin = !staff && (requestedRoute === "issue" || requestedRoute === "registrars" ||
+    (["students","approvals"].includes(requestedRoute) || (isLive && ["records","history"].includes(requestedRoute))));
+  const route = needsLogin ? "login" : requestedRoute === "registrars" && !manageRegistrars ? "verify" : requestedRoute;
+  const networkLabel = chain
+    ? `Đã kết nối · Chain ${chain.config.chainId}`
+    : connectionError ? "Chưa kết nối" : "Đang kết nối";
+
+  return (
+    <>
+      <AppShell route={route} onRouteChange={setRoute} showIssue={showIssue} manageRegistrars={manageRegistrars}
+        networkLabel={networkLabel} connected={Boolean(chain)}
+        account={account}
+        isLive={isLive} connectingLive={connectingLive} staff={staff} writing={writing}
+        walletError={officeError || (walletMismatch && route !== "verify"
+          ? `Hãy chuyển MetaMask sang ví liên kết ${staff.wallet}.` : walletError)}
+        onLogout={logout} onConnectMetaMask={handleConnectMetaMask}>
+        {["students","portal","batch","approvals","explorer"].includes(route) &&
+          <Campus key={route} route={route} chain={chain} account={walletMismatch ? "" : account}
+            admin={manageRegistrars} writing={writing} setWriting={setWriting} onPrint={preparePrint} />}
+        {route === "login" && <OfficeLogin navigate={setRoute} loading={staff === undefined} onLogin={(session) => {
+          setStaff(session);
+          setRoute("issue");
+        }} />}
+        {manageRegistrars && route === "registrars" && <RegistrarPage chain={chain} account={account}
+          writing={writing} setWriting={setWriting} />}
+        {showIssue && <IssuePage active={route === "issue"} chain={chain} connectionError={connectionError}
+          account={account} permission={selectedPermission} writing={writing} setWriting={setWriting}
+          correction={correction} onCancelCorrection={() => setCorrection(null)}
+          onIssued={() => setIssuances((count) => count + 1)}
+          onPrintReady={preparePrint} />}
+        <VerifyPage active={route === "verify"} chain={chain} connectionError={connectionError}
+          autoFingerprint={autoFingerprint} autoRegistryId={query.get("r")} autoShareCode={shareCode}
+          onPrintReady={preparePrint} />
+        {(!isLive || staff) && <HistoryPage active={route === "history"} chain={chain} connectionError={connectionError}
+          account={walletMismatch ? "" : account} mayIssue={Boolean(selectedPermission?.allowed)} writing={writing}
+          onCorrect={(record) => { setCorrection(record); setRoute("issue"); }}
+          setWriting={setWriting} issuances={issuances} />}
+        {isLive && staff && <OfficeRecords active={route === "records"} issuances={issuances} />}
+      </AppShell>
+      <PrintTranscript data={printData} />
+    </>
+  );
+}

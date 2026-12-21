@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triển khai sổ bảng điểm lên Sepolia</title>
+<style>
+  body { max-width: 42rem; margin: 4rem auto; padding: 0 1.25rem; font: 1rem/1.55 system-ui, sans-serif; }
+  button { font: inherit; padding: .5rem 1rem; }
+  p { overflow-wrap: anywhere; }
+</style>
+<main>
+  <h1>Triển khai sổ bảng điểm lên Sepolia</h1>
+  <p>Chọn ví testnet có SepoliaETH. Ví ký giao dịch triển khai sẽ là quản trị viên của sổ.</p>
+  <button type="button" id="deploy">Ký triển khai bằng MetaMask</button>
+  <p role="status" id="status"></p>
+</main>
+<script>
+  const button = document.querySelector("#deploy");
+  const status = document.querySelector("#status");
+  let hash;
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      if (!hash) {
+        const injected = window.ethereum;
+        const wallet = injected?.providers?.find((provider) => provider.isMetaMask) ??
+          (injected?.isMetaMask ? injected : null);
+        if (!wallet) throw new Error("Hãy mở trang này trong Chrome đã cài MetaMask.");
+        const { data, chainId } = await (await fetch(location.pathname + "/transaction")).json();
+        await wallet.request({ method: "eth_requestAccounts" });
+        if (await wallet.request({ method: "eth_chainId" }) !== chainId) {
+          await wallet.request({ method: "wallet_switchEthereumChain", params: [{ chainId }] });
+        }
+        const [from] = await wallet.request({ method: "eth_accounts" });
+        if (!from || await wallet.request({ method: "eth_chainId" }) !== chainId) {
+          throw new Error("Hãy chọn tài khoản ví trên Sepolia.");
+        }
+        const balance = await wallet.request({ method: "eth_getBalance", params: [from, "latest"] });
+        if (BigInt(balance) === 0n) throw new Error("Ví " + from + " chưa có SepoliaETH để trả gas.");
+        hash = await wallet.request({ method: "eth_sendTransaction", params: [{ from, data, chainId }] });
+      }
+      status.textContent = "Đang kiểm tra giao dịch " + hash + "…";
+      const response = await fetch(location.pathname + "/confirm/" + hash, { method: "POST" });
+      const result = await response.text();
+      if (!response.ok) throw new Error(result);
+      status.textContent = "Đã triển khai hợp đồng " + result + ". Chạy npm run dev để mở ứng dụng.";
+    } catch (error) {
+      status.textContent = error.code === 4902 ? "Hãy bật mạng thử nghiệm Sepolia trong MetaMask rồi thử lại."
+        : error.code === 4001 ? "Bạn đã từ chối yêu cầu trong MetaMask." : error.message;
+      if (hash) button.textContent = "Kiểm tra lại giao dịch đã gửi";
+      button.disabled = false;
+    }
+  });
+</script>

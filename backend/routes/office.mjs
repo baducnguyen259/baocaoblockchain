@@ -1,0 +1,48 @@
+import { createCampus } from "../controllers/campus.mjs";
+import { documents } from "../controllers/documents.mjs";
+import { registrars } from "../controllers/registrars.mjs";
+import { fail, send } from "../middlewares/http.mjs";
+import { createSession, sessionToken } from "../middlewares/session.mjs";
+
+/**
+ * Tạo bộ xử lý cho nhóm API /office, dùng chung cấu hình phiên và bộ đếm
+ * đăng nhập giữa các yêu cầu. Bản demo và bản Sepolia cung cấp kho dữ liệu riêng.
+ */
+export function createOfficeApi(options) {
+  const { store, origin, demoCookie } = options;
+  const campus = createCampus(options);
+  const { cookie, login, setCookie } = createSession(options);
+
+  // Kiểm tra nguồn gửi, phân quyền theo phiên và chuyển lỗi thành phản hồi JSON.
+  return async function officeApi(request, response) {
+    try {
+      const url = new URL(request.url, origin);
+      const { pathname } = url;
+      const method = request.method;
+      if (method !== "GET" && request.headers.origin !== origin) throw fail(403, "Nguồn gửi yêu cầu không hợp lệ.");
+      // Đăng nhập và đăng xuất vẫn xử lý được khi người dùng chưa có phiên hoặc phiên đã hết hạn.
+      if (method === "POST" && pathname === "/login") return await login(request, response);
+      const token = sessionToken(request, cookie);
+      if (method === "POST" && pathname === "/logout") {
+        if (token) await store.logout(token);
+        setCookie(response, "", 0);
+        return send(response, 200, null);
+      }
+      // Các API bên dưới lấy danh tính và ví từ phiên trên máy chủ.
+      const staff = token ? await store.session(token) : null;
+      if (pathname.startsWith("/campus/")) return await campus(request, response, staff, pathname.slice(8));
+      if (!staff) throw fail(401, "Hãy đăng nhập vào khu vực phòng đào tạo.");
+      if (method === "GET" && pathname === "/session") return send(response, 200, staff);
+
+      if (pathname === "/registrars" && (method === "GET" || method === "POST")) {
+        return await registrars(request, response, options, staff);
+      }
+      // Bản demo dùng /demo-documents để lưu và đọc bảng điểm trong bộ nhớ.
+      if (demoCookie) throw fail(404, "Đường dẫn không tồn tại.");
+      return await documents(request, response, options, staff, url);
+    } catch (error) {
+      if (!error.status) console.error("API phòng đào tạo gặp lỗi:", error.code ?? error.name);
+      return send(response, error.status ?? 503, { message: error.status ? error.message : "Dịch vụ tạm thời gián đoạn." });
+    }
+  };
+}

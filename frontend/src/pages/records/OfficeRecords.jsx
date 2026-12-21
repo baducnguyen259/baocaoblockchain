@@ -1,0 +1,91 @@
+import { useEffect, useState } from "react";
+import { Feedback, PageIntro } from "../../components/ui/Ui.jsx";
+import { officeRequest } from "../../services/office.js";
+import { dateFormat, downloadTranscript, shortHex } from "../../utils/format.js";
+
+export function OfficeRecords({ active, issuances }) {
+  const [records, setRecords] = useState([]);
+  const [cursor, setCursor] = useState("");
+  const [hasMore, setHasMore] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState(null);
+
+  useEffect(() => {
+    if (!active) return;
+    let current = true;
+    setBusy(true);
+    officeRequest(`documents${cursor}`).then(({ rows, hasMore }) => {
+      if (!current) return;
+      setRecords(rows);
+      setHasMore(hasMore);
+    }).catch((error) => {
+      if (current) setStatus({ text: error.message, tone: "bad" });
+    }).finally(() => {
+      if (current) setBusy(false);
+    });
+    return () => { current = false; };
+  }, [active, cursor, issuances, revision]);
+
+  async function act(fingerprint, download) {
+    setBusy(true);
+    setStatus(null);
+    try {
+      if (download) {
+        downloadTranscript(await officeRequest(`documents/${fingerprint}`));
+      } else {
+        const { confirmed } = await officeRequest("confirm", { fingerprints: [fingerprint] });
+        setStatus(confirmed ? { text: "Đã đối soát với blockchain.", tone: "good" }
+          : { text: "Chưa có giao dịch phát hành của ví này cho hồ sơ." });
+        setRevision((value) => value + 1);
+      }
+    } catch (error) {
+      setStatus({ text: error.message, tone: "bad" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section id="records" className="page" hidden={!active} aria-labelledby="office-records-title">
+      <PageIntro id="office-records-title" title="Hồ sơ bảng điểm"
+        description="Xem và tải lại bảng điểm đã lưu theo ví liên kết với tài khoản của bạn." />
+      <section className="card history-card">
+        <Feedback id="office-records-status" status={status} />
+        {!records.length && <p>{busy ? "Đang tải hồ sơ…" : "Chưa có hồ sơ bảng điểm."}</p>}
+        {records.length > 0 && <div className="table-scroll">
+          <table aria-label="Hồ sơ bảng điểm">
+            <thead>
+              <tr><th>Sinh viên</th><th>Học kỳ</th><th>Mã xác thực</th><th>Đối soát</th><th>Thao tác</th></tr>
+            </thead>
+            <tbody>
+              {records.map(({ fingerprint, studentId, studentName, term, confirmedAt }) => (
+                <tr key={fingerprint}>
+                  <td>{studentId} · {studentName}</td><td>{term}</td>
+                  <td><code title={fingerprint}>{shortHex(fingerprint)}</code></td>
+                  <td>{confirmedAt ? dateFormat.format(new Date(confirmedAt)) : "Chờ xác nhận"}</td>
+                  <td><div className="history-actions">
+                    {confirmedAt
+                      ? <button className="button secondary compact" type="button" disabled={busy}
+                        onClick={() => act(fingerprint, true)}>Tải JSON</button>
+                      : <button className="button secondary compact" type="button" disabled={busy}
+                        onClick={() => act(fingerprint, false)}>Đối soát</button>}
+                  </div></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>}
+        {(cursor || hasMore) && <div className="history-pagination">
+          <button className="button secondary compact" type="button" disabled={busy || !cursor}
+            onClick={() => setCursor("")}>Về trang đầu</button>
+          <button className="button secondary compact" type="button" disabled={busy || !hasMore}
+            onClick={() => {
+              const { createdAt, fingerprint } = records.at(-1);
+              setCursor(`?${new URLSearchParams({ before: createdAt, cursor: fingerprint })}`);
+            }}>Trang sau</button>
+        </div>}
+      </section>
+    </section>
+  );
+}

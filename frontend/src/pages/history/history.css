@@ -1,0 +1,46 @@
+#history-status { margin-bottom: 12px; }
+.history-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.history-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.history-search, .history-filters select {
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-blue);
+  color: var(--ink);
+  font-size: .88rem;
+}
+.history-search { width:265px; max-width:100%; min-width:0; }
+.history-filters { min-width:0; }
+.history-pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: .9rem;
+  color: var(--muted);
+}
+.fingerprint, .monospace, .transaction-id { font-family: "Consolas", monospace; white-space: nowrap; }
+.transaction-id { display: block; color: var(--muted); }
+.copy-button { border: 0; background: none; color: var(--primary-deep); padding: 4px 0; }
+.copy-button:hover { text-decoration: underline; }
+.pill { display: inline-flex; padding: 4px 8px; border-radius: 99px; white-space: nowrap; font-size: .85rem; font-weight: 650; }
+.pill.active { color: var(--primary-deep); background: var(--blue-tint); }
+.pill.revoked { color: var(--danger-text); background: var(--danger-surface); }
+.history-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.issuer-settings { margin-top: 16px; }
+.button-revoke { min-height: 32px; background: var(--surface); color: var(--danger); border-color: var(--border); }
+.button-revoke:hover:not(:disabled) { background: var(--danger-surface); }
+.button.danger { background: var(--danger); color: var(--surface); }
+
+.history-dialog {
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  max-width: min(450px, calc(100vw - 32px));
+  color: var(--ink);
+  padding: 23px;
+  background:var(--surface);
+}
+.history-dialog::backdrop { background: #112b48a0; }
+.history-dialog p { margin: 10px 0 20px; color: var(--muted); line-height: 1.55; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 9px; }
