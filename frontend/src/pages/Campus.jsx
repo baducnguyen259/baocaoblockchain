@@ -10,7 +10,6 @@ import { downloadTranscript, shortHex } from "../utils/format.js";
 import { TranscriptShare } from "../components/ui/TranscriptShare.jsx";
 import { studentFields } from "./issue/studentFields.js";
 import { CredentialFields } from "./auth/CredentialFields.jsx";
-import "./campus.css";
 
 const api = (path,data) => officeRequest("campus/" + path,data);
 const labels = { students:"Quản lý sinh viên", portal:"Cổng sinh viên", batch:"Xác minh lô & PDF",
@@ -63,9 +62,9 @@ function Results({ person, chain, onPrint }) {
   const courses = active.flatMap(row => row.file.transcript.courses);
   const { average } = gradeSummary(courses);
   const { value,rank } = gradePointDetails(courses);
-  return <section className="card student-results">
-    <div className="identity">
-      <GraduationCap className="portal-icon"/>
+  return <section className="card student-results clear-both">
+    <div className="flex flex-wrap items-center gap-3.5 [&_p]:text-[.9rem] min-[651px]:[&_.button]:ml-auto">
+      <GraduationCap className="size-12 rounded-[14px] bg-tint p-[9px] text-primary"/>
       <div><h2>{person.studentName} · {person.studentId}</h2>
         <p>{[person.institution,person.program,person.faculty,person.className,person.cohort].filter(Boolean).join(" · ")}</p></div>
       {active.length > 0 && <button className="button secondary" onClick={() => onPrint(active).catch(e => setError(e.message))}>In các kỳ còn hiệu lực</button>}
@@ -78,7 +77,7 @@ function Results({ person, chain, onPrint }) {
         <div><dt>GPA tích lũy hệ 4</dt><dd>{value?.toFixed(2) ?? "—"}</dd></div>
         <div><dt>Xếp loại tham khảo</dt><dd>{rank}</dd></div>
       </dl>
-      <details className="grade-guide"><summary>Cách tính GPA</summary>
+      <details className="border-0 bg-transparent p-0 text-[.9rem] [&_summary]:m-0"><summary>Cách tính GPA</summary>
         <p>Tính theo tín chỉ của mọi lần học có điểm còn hiệu lực. A ≥ 8,5 · B ≥ 7 · C ≥ 5,5 · D ≥ 4 · F dưới 4 tương ứng 4–0.</p>
       </details>
     </>}
@@ -86,7 +85,7 @@ function Results({ person, chain, onPrint }) {
     {rows.map(({file,record}) => <details key={file.fingerprint}>
       <summary>{file.transcript.term} · {record.replacement ? "Đã đính chính" : record.revokedAt ? "Đã thu hồi" : gpa(file.transcript.courses)}</summary>
       <Courses file={file}/>
-      <p className="digest">Mã xác thực · <code>{file.fingerprint}</code></p>
+      <p className="my-[18px] text-[.9rem]">Mã xác thực · <code>{file.fingerprint}</code></p>
       <button className="button secondary" onClick={() => downloadTranscript(file)}>Tải JSON</button>
       {!record.revokedAt && <TranscriptShare file={file}/>}
     </details>)}
@@ -129,10 +128,10 @@ function Students(props) {
   }
   if (!ready) return null;
   if (portal) return person ? <>
-    <button className="button secondary student-exit" onClick={() => run(async () => { await api("logout",{}); setPerson(null); })}>Đăng xuất sinh viên</button>
+    <button className="button secondary student-exit mt-3 min-[651px]:float-right min-[651px]:mt-0" onClick={() => run(async () => { await api("logout",{}); setPerson(null); })}>Đăng xuất sinh viên</button>
     <Results {...props} person={person}/>
-  </> : <form className="card login-student" onSubmit={submit}>
-    <GraduationCap className="portal-icon"/><h2>Đăng nhập xem điểm</h2><p>Dùng tài khoản do phòng đào tạo cấp.</p>
+  </> : <form className="card mx-auto my-[6vh] max-w-[460px] p-[clamp(20px,3vw,36px)]" onSubmit={submit}>
+    <GraduationCap className="size-12 rounded-[14px] bg-tint p-[9px] text-primary"/><h2>Đăng nhập xem điểm</h2><p>Dùng tài khoản do phòng đào tạo cấp.</p>
     <CredentialFields/>
     <button className="button primary">Đăng nhập sinh viên</button>
   </form>;
@@ -145,19 +144,19 @@ function Students(props) {
         <UsersRound/><strong>{people.length ? "Không tìm thấy sinh viên" : "Chưa có hồ sơ sinh viên"}</strong>
         <p>{people.length ? "Thử tìm bằng mã sinh viên hoặc tên khác." : "Thêm sinh viên hoặc phát hành bảng điểm để tạo hồ sơ đầu tiên."}</p>
       </div>}
-      {filtered.map(p => <button className="person" key={JSON.stringify([p.institution,p.studentId])} onClick={() => setPerson(p)}>
+      {filtered.map(p => <button className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2.5 rounded-xl border bg-soft p-4 text-left text-ink hover:border-primary [&_strong]:text-deep max-[651px]:grid-cols-[minmax(0,1fr)_auto] max-[651px]:[&_svg]:col-start-2 max-[651px]:[&_svg]:row-[1/4]" key={JSON.stringify([p.institution,p.studentId])} onClick={() => setPerson(p)}>
         <strong>{p.studentName} · {p.studentId}</strong><span>{[p.institution,p.className,p.faculty,p.cohort].filter(Boolean).join(" · ")}</span>
         <span>{p.files.length} bản · {p.username || "Chưa cấp tài khoản"}</span><ChevronRight/>
       </button>)}
     </section>
     {person && <form className="card" key={JSON.stringify([person.institution,person.studentId])} onSubmit={submit}>
       <h2>{person.studentId ? "Hồ sơ và tài khoản" : "Thêm sinh viên"}</h2>
-      <div className="camp-fields">{fields.map(({name,label},i) => <label key={name}>{label}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 [&_label]:min-w-0">{fields.map(({name,label},i) => <label key={name}>{label}
         <input name={name} required={i<4} readOnly={!!person.studentId && i<2} type={name==="password" ? "password" : "text"}
           autoComplete={name==="password" ? "new-password" : "off"} defaultValue={person[name] || ""}/>
       </label>)}</div>
       <small>Để trống mật khẩu nếu giữ nguyên. Mật khẩu mới cần ít nhất 8 ký tự. Sửa hồ sơ không thay đổi bảng điểm đã cấp.</small>
-      {person.username && <label><input type="checkbox" name="disable"/> Khóa tài khoản sinh viên</label>}
+      {person.username && <label><input className="justify-self-start" type="checkbox" name="disable"/> Khóa tài khoản sinh viên</label>}
       <div className="flex flex-wrap items-center gap-3 [&_.primary]:w-auto max-[651px]:[&_.button]:flex-auto"><button className="button primary">Lưu hồ sơ</button><button type="button" className="button secondary" onClick={() => setPerson(null)}>Đóng</button></div>
     </form>}
     {person?.files && <Results {...props} person={person}/>}
@@ -290,9 +289,9 @@ export function Campus(props) {
     finally { if (write) setWriting(false); }
   }
   const Panel = { portal:Students,students:Students,batch:Batch,approvals:Approvals,explorer:Explorer }[route];
-  return <section className="page campus" id={route}>
-    <h1>{labels[route]}</h1>
-    {status && <p role="status">{status}</p>}
+  return <section className="page campus wrap-anywhere" id={route}>
+    <h1 className="min-[651px]:[.page:has(.student-exit)_&]:inline-block">{labels[route]}</h1>
+    {status && <p className="rounded-[10px] bg-tint p-3" role="status">{status}</p>}
     {chain ? <Panel {...props} run={run} portal={route==="portal"}/> : <p>Đang chờ kết nối blockchain…</p>}
   </section>;
 }
