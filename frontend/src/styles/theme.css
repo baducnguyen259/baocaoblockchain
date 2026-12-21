@@ -176,3 +176,7 @@
   .document-meta dt { @apply text-[.9rem] text-muted; }
   .document-meta dd { @apply m-0 text-[.91rem] font-semibold wrap-anywhere; }
 }
+
+@layer components {
+  .pill { @apply inline-flex rounded-full px-2 py-1 text-[.85rem] font-semibold whitespace-nowrap; }
+}

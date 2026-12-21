@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hashStudentId } from "#shared/transcript.js";
 import { dateFormat, shortHex, verificationUrl } from "../../utils/format.js";
 import { Feedback, PageIntro } from "../../components/ui/Ui.jsx";
-import "./history.css";
 
 const loadingStatus = { text: "Đang tải nhật ký…" };
 const PAGE_SIZE = 10;
@@ -123,11 +122,11 @@ export function HistoryPage({ active, chain, connectionError, account, mayIssue,
         <button type="button" className="button secondary" disabled={!chain || writing}
           onClick={() => refresh()}>Làm mới</button>
       </PageIntro>
-      <section className="card history-card" aria-labelledby="records-title">
-        <div className="card-header history-header">
+      <section className="card" aria-labelledby="records-title">
+        <div className="card-header split flex-wrap">
           <h2 id="records-title">Bảng điểm đã ghi nhận ({filteredRecords.length})</h2>
-          <div className="history-filters">
-            <input type="search" className="history-search"
+          <div className="flex min-w-0 flex-wrap items-center gap-2 [&_input]:bg-soft [&_select]:bg-soft [&_input]:text-[.88rem] [&_select]:text-[.88rem]">
+            <input type="search" className="w-[265px]"
               placeholder={chain?.isLive ? "Tìm mã xác thực…" : "Tìm mã SV hoặc mã xác thực…"}
               aria-label={chain?.isLive ? "Tìm theo mã xác thực" : "Tìm theo mã sinh viên hoặc mã xác thực"}
               value={search}
@@ -141,7 +140,7 @@ export function HistoryPage({ active, chain, connectionError, account, mayIssue,
             </select>
           </div>
         </div>
-        <Feedback id="history-status" status={connectionError ? { text: connectionError, tone: "bad" } : status} />
+        <Feedback className="mb-3" id="history-status" status={connectionError ? { text: connectionError, tone: "bad" } : status} />
         {pagedRecords.length > 0 && (
           <div className="table-scroll">
             <table>
@@ -157,23 +156,23 @@ export function HistoryPage({ active, chain, connectionError, account, mayIssue,
                   return (
                     <tr key={fingerprint}>
                       <td>
-                        <button type="button" className="copy-button" title="Sao chép mã xác thực"
+                        <button type="button" className="bg-transparent px-0 py-1 text-deep hover:underline" title="Sao chép mã xác thực"
                           aria-label={`Sao chép mã xác thực ${shortHex(fingerprint)}`}
                           onClick={() => copy(fingerprint)}>
-                          <code className="fingerprint" title={fingerprint}>{shortHex(fingerprint)}</code>
+                          <code className="font-mono whitespace-nowrap" title={fingerprint}>{shortHex(fingerprint)}</code>
                         </button>
-                        <small className="transaction-id" title={transactionHash}>Giao dịch {shortHex(transactionHash)}</small>
+                        <small className="block font-mono whitespace-nowrap text-muted" title={transactionHash}>Giao dịch {shortHex(transactionHash)}</small>
                       </td>
-                      <td><span className="monospace" title={issuer}>{shortHex(issuer)}</span></td>
+                      <td><span className="font-mono whitespace-nowrap" title={issuer}>{shortHex(issuer)}</span></td>
                       <td>{dateFormat.format(issuedAt * 1000)}</td>
                       <td>
-                        <span className={revokedAt ? "pill revoked" : "pill active"}>
+                        <span className={`pill ${revokedAt ? "bg-alert text-error" : "bg-tint text-deep"}`}>
                           {replacement ? "Đã được thay thế" : revokedAt ? "Đã thu hồi" : "Hiệu lực"}
                         </span>
                       </td>
                       <td>
-                        <div className="history-actions">
-                          {!revokedAt && mayRevoke && <button type="button" className="button button-revoke" disabled={writing}
+                        <div className="flex flex-wrap gap-1.5">
+                          {!revokedAt && mayRevoke && <button type="button" className="button min-h-8 border-line bg-surface text-danger enabled:hover:bg-alert" disabled={writing}
                             onClick={() => askToRevoke(fingerprint)}>Thu hồi</button>}
                           {!revokedAt && chain.supportsCorrections && mayIssue && account === issuer &&
                             <button type="button" className="button secondary compact" disabled={writing}
@@ -190,7 +189,7 @@ export function HistoryPage({ active, chain, connectionError, account, mayIssue,
           </div>
         )}
         {totalPages > 1 && (
-          <div className="history-pagination">
+          <div className="mt-3.5 flex flex-wrap items-center justify-end gap-3 text-[.9rem] text-muted">
             <button type="button" className="button secondary compact"
               disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>Trang trước</button>
             <span>Trang {safePage} / {totalPages}</span>
@@ -200,7 +199,7 @@ export function HistoryPage({ active, chain, connectionError, account, mayIssue,
         )}
       </section>
       {chain?.supportsIssuerNames && account === chain.administrator && (
-        <section className="card issuer-settings" aria-labelledby="issuer-settings-title">
+        <section className="card mt-4" aria-labelledby="issuer-settings-title">
           <h2 id="issuer-settings-title">Xác nhận tên đơn vị cấp</h2>
           <form className="field-grid" onSubmit={saveIssuerName}>
             <label>Địa chỉ ví đã có quyền phát hành
@@ -214,13 +213,13 @@ export function HistoryPage({ active, chain, connectionError, account, mayIssue,
           <Feedback id="issuer-name-status" status={nameStatus} />
         </section>
       )}
-      <dialog ref={dialog} className="history-dialog" aria-labelledby="revoke-title" onClose={confirmRevoke}>
+      <dialog ref={dialog} className="max-w-[min(450px,calc(100vw-32px))] rounded-[13px] border bg-surface p-[23px] text-ink backdrop:bg-[#112b48a0] [&_p]:mt-2.5 [&_p]:mb-5 [&_p]:leading-[1.55] [&_p]:text-muted" aria-labelledby="revoke-title" onClose={confirmRevoke}>
         <form method="dialog">
           <h2 id="revoke-title">Thu hồi bảng điểm</h2>
           <p>Bảng điểm đã thu hồi sẽ không còn được xác minh là hợp lệ. Thao tác được ghi lại trên blockchain.</p>
-          <div className="dialog-actions">
+          <div className="flex justify-end gap-[9px]">
             <button type="submit" className="button secondary" value="cancel" ref={cancel}>Hủy</button>
-            <button type="submit" className="button danger" value="revoke">Xác nhận thu hồi</button>
+            <button type="submit" className="button bg-danger text-surface" value="revoke">Xác nhận thu hồi</button>
           </div>
         </form>
       </dialog>

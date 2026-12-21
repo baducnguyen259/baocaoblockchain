@@ -100,7 +100,7 @@ export function RegistrarPage({ chain, account, writing, setWriting }) {
               <tbody>{registrars.map((user) => <tr key={user.username}>
                 <td>{user.username}</td>
                 <td><code title={user.wallet}>{shortHex(user.wallet)}</code></td>
-                <td>{user.allowed ? <span className="pill active">Đã cấp quyền</span> :
+                <td>{user.allowed ? <span className="pill bg-tint text-deep">Đã cấp quyền</span> :
                   <button type="button" className="button secondary compact" disabled={writing}
                     onClick={async () => {
                       setWriting(true);

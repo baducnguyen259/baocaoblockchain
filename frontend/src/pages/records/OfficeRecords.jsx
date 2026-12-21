@@ -50,7 +50,7 @@ export function OfficeRecords({ active, issuances }) {
     <section id="records" className="page" hidden={!active} aria-labelledby="office-records-title">
       <PageIntro id="office-records-title" title="Hồ sơ bảng điểm"
         description="Xem và tải lại bảng điểm đã lưu theo ví liên kết với tài khoản của bạn." />
-      <section className="card history-card">
+      <section className="card">
         <Feedback id="office-records-status" status={status} />
         {!records.length && <p>{busy ? "Đang tải hồ sơ…" : "Chưa có hồ sơ bảng điểm."}</p>}
         {records.length > 0 && <div className="table-scroll">
@@ -64,7 +64,7 @@ export function OfficeRecords({ active, issuances }) {
                   <td>{studentId} · {studentName}</td><td>{term}</td>
                   <td><code title={fingerprint}>{shortHex(fingerprint)}</code></td>
                   <td>{confirmedAt ? dateFormat.format(new Date(confirmedAt)) : "Chờ xác nhận"}</td>
-                  <td><div className="history-actions">
+                  <td><div className="flex flex-wrap gap-1.5">
                     {confirmedAt
                       ? <button className="button secondary compact" type="button" disabled={busy}
                         onClick={() => act(fingerprint, true)}>Tải JSON</button>
@@ -76,7 +76,7 @@ export function OfficeRecords({ active, issuances }) {
             </tbody>
           </table>
         </div>}
-        {(cursor || hasMore) && <div className="history-pagination">
+        {(cursor || hasMore) && <div className="mt-3.5 flex flex-wrap items-center justify-end gap-3 text-[.9rem] text-muted">
           <button className="button secondary compact" type="button" disabled={busy || !cursor}
             onClick={() => setCursor("")}>Về trang đầu</button>
           <button className="button secondary compact" type="button" disabled={busy || !hasMore}
