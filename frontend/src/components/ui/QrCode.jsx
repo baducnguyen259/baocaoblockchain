@@ -26,8 +26,7 @@ export function QrCode({ value, size = 160, className }) {
       width={size}
       height={size}
       alt="QR Code xác minh bảng điểm"
-      className={className}
-      style={{ imageRendering: "pixelated" }}
+      className={`[image-rendering:pixelated] ${className ?? ""}`}
     />
   );
 }
