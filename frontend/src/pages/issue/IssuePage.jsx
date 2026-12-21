@@ -14,7 +14,6 @@ import { issueDocument, issueDocuments, stageDocuments, studentKey } from "../..
 import { CsvIssuance } from "./CsvIssuance.jsx";
 import { copyVerificationLink, IssuedSet } from "./IssuedSet.jsx";
 import { studentFields } from "./studentFields.js";
-import "./issue.css";
 
 const numericExtraFields = [
   { name: "cumulativeGpa", label: "GPA tích lũy (tùy chọn)", placeholder: "3.20", type: "number", min: 0, max: 10, step: 0.01 },
@@ -308,7 +307,7 @@ export function IssuePage({ active, chain, connectionError, account, permission,
         <section className="card" aria-label="Bảng điểm gốc">
           <h2>Cấp bản đính chính</h2>
           <label>Lý do đính chính<input maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
-          <p className="monospace" style={{ overflowWrap: "anywhere" }}>{correctionDigest}</p>
+          <p className="font-mono wrap-anywhere">{correctionDigest}</p>
           <div className="batch-controls">
             {chain?.readDocument && <button type="button" className="button secondary" disabled={writing}
               onClick={() => loadOriginal(() => chain.readDocument(correctionDigest))}>Nạp bản gốc từ demo</button>}
@@ -316,7 +315,7 @@ export function IssuePage({ active, chain, connectionError, account, permission,
               onClick={() => loadOriginal(() => officeRequest(`documents/${correctionDigest}`))}>Nạp bản gốc từ kho hồ sơ</button>}
             <label className="button secondary batch-upload">
               Chọn JSON bản gốc
-              <input type="file" accept=".json,application/json" className="sr-only" disabled={writing}
+              <input type="file" accept=".json,application/json" className="sr-only max-[621px]:not-sr-only max-[621px]:mb-[3px] max-[621px]:block max-[621px]:text-[.83rem] max-[621px]:text-muted" disabled={writing}
                 onChange={(event) => {
                   const file = event.target.files[0];
                   event.target.value = "";
@@ -332,7 +331,7 @@ export function IssuePage({ active, chain, connectionError, account, permission,
       )}
 
       <form onSubmit={issue}>
-        <div className="issue-grid">
+        <div className="grid grid-cols-1 items-start gap-5 min-[1001px]:grid-cols-[minmax(0,1fr)_minmax(274px,30%)]">
           <div className="form-stack">
             <section className="card" aria-labelledby="student-title">
               <div className="card-header split"><h2 id="student-title"><Contact/>Thông tin sinh viên</h2>
@@ -345,7 +344,7 @@ export function IssuePage({ active, chain, connectionError, account, permission,
                     } catch (error) { setStatus({ text:error.message,tone:"bad" }); }
                   }}><UserSearch/>Tra hồ sơ</button>}
               </div>
-              {!correction && profiles.length > 0 && <label className="profile-picker">Chọn sinh viên
+              {!correction && profiles.length > 0 && <label className="mb-4 grid gap-2">Chọn sinh viên
                 <select disabled={writing} value="" onChange={e => setStudent(profiles[Number(e.target.value)])}>
                   <option value="" disabled>Chọn hồ sơ để điền thông tin</option>
                   {profiles.map((p,i) => <option key={i} value={i}>{p.studentId} · {p.studentName} · {p.institution}</option>)}
@@ -413,21 +412,21 @@ export function IssuePage({ active, chain, connectionError, account, permission,
                 <button type="button" className="button secondary compact" onClick={addCourse}
                   disabled={issuing || rows.length >= MAX_COURSES}><Plus/>Thêm học phần</button>
               </div>
-              <div className="course-labels" aria-hidden="true">
+              <div className="course-grid mb-[7px] text-[.84rem] font-semibold text-muted max-[621px]:hidden" aria-hidden="true">
                 <span>Mã học phần</span><span>Tên học phần</span><span>Tín chỉ</span><span>Điểm / 10</span><span />
               </div>
-              <div className="course-list">
+              <div className="grid gap-y-2">
                 {rows.map((row) => (
-                  <div className="course-row" key={row.id}>
+                  <div className="course-grid [&_input]:font-normal max-[621px]:grid-cols-[minmax(0,.82fr)_minmax(0,1fr)_44px] max-[621px]:gap-y-[7px] max-[621px]:border-b max-[621px]:pb-[9px] max-[621px]:[&>label:nth-child(2)]:col-[2/4]" key={row.id}>
                     {courseFields.map(({ name, label, ...input }) => (
                       <label key={name}>
-                        <span className="sr-only">{label}</span>
+                        <span className="sr-only max-[621px]:not-sr-only max-[621px]:mb-[3px] max-[621px]:block max-[621px]:text-[.83rem] max-[621px]:text-muted">{label}</span>
                         <input name={name} {...input} required={name !== "score" || !row.ungraded} value={row[name]} readOnly={issuing}
                           autoFocus={row.focus && name === "code"}
                           onChange={(event) => updateCourse(row.id, name, event.target.value)} />
                       </label>
                     ))}
-                    <button type="button" className="button icon remove-course" aria-label="Xóa học phần" title="Xóa học phần"
+                    <button type="button" className="button icon max-[621px]:self-end" aria-label="Xóa học phần" title="Xóa học phần"
                       disabled={issuing || rows.length === 1}
                       onClick={() => editTerm({ rows: rows.filter(({ id }) => id !== row.id) })}>×</button>
                   </div>
@@ -438,16 +437,16 @@ export function IssuePage({ active, chain, connectionError, account, permission,
               issueBatch={issueBatch} printIssued={printIssued} onPrintReady={onPrintReady} />
           </div>
 
-          <aside className="issue-side">
-            <section className="card overview" aria-labelledby="overview-title">
-              <div className="grade-panel">
+          <aside className="form-stack min-[1001px]:sticky min-[1001px]:top-[18px] has-[#issued-actions]:static! min-[621px]:max-[1001px]:grid-cols-[minmax(0,1fr)_minmax(0,.7fr)] min-[621px]:max-[1001px]:items-start">
+            <section className="card p-(--pad) [--pad:22px] max-[1051px]:[--pad:17px]" aria-labelledby="overview-title">
+              <div className="-mx-(--pad) -mt-(--pad) rounded-t-[15px] bg-[linear-gradient(112deg,#104db5,#1072e2)] p-(--pad) text-white">
                 <h2 id="overview-title">Tổng kết học kỳ</h2>
-                <dl>
+                <dl className="mt-5 grid grid-cols-2 text-[.9rem] text-[#e8f5ff] [&_dd]:m-0 [&_dd]:mt-1.5 [&_strong]:text-[1.75rem] [&_strong]:tracking-tight [&_strong]:text-white">
                   <div><dt>Trung bình</dt><dd><strong id="summary-grade">{summary.average === null ? "—" : scoreFormat.format(summary.average)}</strong> / 10</dd></div>
-                  <div><dt>GPA dự tính</dt><dd><strong>{value === null ? "—" : scoreFormat.format(value)}</strong> / 4</dd></div>
+                  <div className="border-l border-[#ffffff60] pl-[18px]"><dt>GPA dự tính</dt><dd><strong>{value === null ? "—" : scoreFormat.format(value)}</strong> / 4</dd></div>
                 </dl>
               </div>
-              <dl className="summary-values">
+              <dl className="mt-3 mb-[17px] grid [&>div]:flex [&>div]:items-center [&>div]:justify-between [&>div]:gap-2.5 [&>div]:border-b [&>div]:py-[11px] [&>div:last-child]:border-b-0 [&_dt]:text-[.91rem] [&_dt]:text-muted [&_dd]:m-0 [&_dd]:text-right [&_dd]:font-semibold [&_dd]:tabular-nums">
                 <div><dt>Học phần</dt><dd>{rows.length}</dd></div>
                 <div><dt>Tín chỉ</dt><dd>{summary.credits}</dd></div>
                 <div><dt>Xếp loại dự tính</dt><dd>{rank}</dd></div>
@@ -456,16 +455,16 @@ export function IssuePage({ active, chain, connectionError, account, permission,
                 {issuing ? "Đang phát hành…" : correction ? "Phát hành bản đính chính" :
                   terms.length > 1 ? `Phát hành và in PDF ${terms.length} học kỳ` : "Phát hành bảng điểm"}
               </button>
-              {!correction && <button className="button secondary" type="submit" name="printDraft" disabled={writing}>
+              {!correction && <button className="button secondary mt-2 w-full" type="submit" name="printDraft" disabled={writing}>
                 <Printer/>In bản nháp ({terms.length} kỳ)
               </button>}
-              <Feedback id="issue-status" status={feedback} />
-              {issuedTerms.length > 0 && !correction && <div id="issued-actions">
+              <Feedback className="mt-[11px]" id="issue-status" status={feedback} />
+              {issuedTerms.length > 0 && !correction && <div id="issued-actions" className="mt-3 grid gap-2 [&>button]:w-full">
                 <IssuedSet files={issuedTerms} origin={chain.config.verificationOrigin}
                   onPrint={() => printIssued(issuedTerms, setStatus)} />
               </div>}
               {issued && (
-                <div id="issued-actions">
+                <div id="issued-actions" className="mt-3 grid gap-2 [&>button]:w-full">
                   <div className="issued-qr">
                     <QrCode value={verificationUrl(issued.file)} size={112} />
                     <small>Quét mã để xác minh</small>
@@ -485,7 +484,7 @@ export function IssuePage({ active, chain, connectionError, account, permission,
                 </div>
               )}
             </section>
-            <div className="info-note">
+            <div className="flex gap-[9px] rounded-[9px] bg-tint p-[15px] text-deep [&_svg]:mt-px [&_p]:text-[.9rem] [&_p]:leading-[1.45]">
               <ShieldCheck/>
               <p>Blockchain lưu mã xác thực, địa chỉ phát hành và trạng thái. {chain?.isLive
                 ? "Hồ sơ chi tiết được lưu trong kho phòng đào tạo." : "Họ tên và điểm nằm trong tệp JSON của sinh viên."}</p>
