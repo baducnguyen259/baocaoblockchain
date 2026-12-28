@@ -78,8 +78,12 @@ export async function readWalletAccount(wallet) {
   return Number(chainId) === SEPOLIA_CHAIN_ID && accounts[0] ? getAddress(accounts[0]) : "";
 }
 
-export async function connectMetaMask(wallet) {
-  await wallet.request({ method: "eth_requestAccounts" });
+export async function connectMetaMask(wallet, chooseAccount = false) {
+  if (chooseAccount) {
+    await wallet.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] });
+  } else {
+    await wallet.request({ method: "eth_requestAccounts" });
+  }
   const chainId = await wallet.request({ method: "eth_chainId" });
   if (Number(chainId) !== SEPOLIA_CHAIN_ID) {
     await wallet.request({

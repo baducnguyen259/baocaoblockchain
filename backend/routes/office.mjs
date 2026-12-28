@@ -1,6 +1,6 @@
 import { createCampus } from "../controllers/campus.mjs";
 import { documents } from "../controllers/documents.mjs";
-import { registrars } from "../controllers/registrars.mjs";
+import { linkWallet, registrars } from "../controllers/registrars.mjs";
 import { fail, send } from "../middlewares/http.mjs";
 import { createSession, sessionToken } from "../middlewares/session.mjs";
 
@@ -16,10 +16,9 @@ export function validOfficeOrigin(headers, origin, demoCookie) {
  * Tạo bộ xử lý cho nhóm API /office, dùng chung cấu hình phiên và bộ đếm
  * đăng nhập giữa các yêu cầu. Bản demo và bản Sepolia cung cấp kho dữ liệu riêng.
  */
-export function createOfficeApi(options) {
+export function createOfficeApi(options, campus = createCampus(options)) {
   const { store, origin, demoCookie } = options;
-  const campus = createCampus(options);
-  const { cookie, login, setCookie } = createSession(options);
+  const { cookie, login, setCookie, sessionInfo } = createSession(options);
 
   // Kiểm tra nguồn gửi, phân quyền theo phiên và chuyển lỗi thành phản hồi JSON.
   return async function officeApi(request, response) {
@@ -40,16 +39,21 @@ export function createOfficeApi(options) {
       }
       // Các API bên dưới lấy danh tính và ví từ phiên trên máy chủ.
       const staff = token ? await store.session(token) : null;
-      if (pathname.startsWith("/campus/")) return await campus(request, response, staff, pathname.slice(8));
+      if (pathname.startsWith("/campus/")) return await campus.handle(request, response, staff, pathname.slice(8));
       if (!staff) throw fail(401, "Hãy đăng nhập vào khu vực phòng đào tạo.");
-      if (method === "GET" && pathname === "/session") return send(response, 200, staff);
+      if (method === "GET" && pathname === "/session") return send(response, 200, await sessionInfo(staff));
+      if (!demoCookie && method === "POST" && pathname === "/wallet") {
+        return await linkWallet(request, response, options, staff, token);
+      }
+      if (!demoCookie && (await sessionInfo(staff)).pending) throw fail(403, "Cần quyền phát hành.");
 
-      if (pathname === "/registrars" && (method === "GET" || method === "POST")) {
-        return await registrars(request, response, options, staff);
+      const assign = pathname === "/registrars/faculty" && method === "POST";
+      if (assign || (pathname === "/registrars" && (method === "GET" || method === "POST"))) {
+        return await registrars(request, response, options, staff, campus, assign);
       }
       // Bản demo dùng /demo-documents để lưu và đọc bảng điểm trong bộ nhớ.
       if (demoCookie) throw fail(404, "Đường dẫn không tồn tại.");
-      return await documents(request, response, options, staff, url);
+      return await documents(request, response, options, staff, url, campus);
     } catch (error) {
       if (!error.status) console.error("API phòng đào tạo gặp lỗi:", error.code ?? error.name);
       return send(response, error.status ?? 503, { message: error.status ? error.message : "Dịch vụ tạm thời gián đoạn." });

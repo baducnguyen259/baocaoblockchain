@@ -1,32 +1,58 @@
-import { getAddress, isAddress, ZeroAddress } from "ethers";
+import { createHash } from "node:crypto";
+import { getAddress, isAddress, verifyMessage, ZeroAddress } from "ethers";
 import { fail, readJson, send } from "../middlewares/http.mjs";
 import { hashPassword, OFFICE_USER } from "../services/password.mjs";
 
-/**
- * Chỉ quản trị viên của sổ được gọi /office/registrars để xem danh sách giảng viên (GET)
- * hoặc tạo tài khoản gắn với ví riêng (POST). Sau khi tạo tài khoản, quản trị viên
- * còn phải cấp quyền phát hành cho ví trên hợp đồng thì giảng viên mới đăng nhập được.
- */
-export async function registrars(request, response, { store, registry, demoCookie }, staff) {
+export async function registrars(request, response, { store, registry, demoCookie }, staff, campus, assign) {
   const administrator = await registry.administrator();
   if (staff.wallet !== administrator) throw fail(403, "Chỉ Phòng đào tạo được cấp tài khoản giảng viên.");
-  if (request.method === "GET") return send(response, 200, await store.registrars(administrator));
+  const faculties = campus.faculties();
+  if (request.method === "GET") return send(response, 200, { users: await store.registrars(administrator), faculties });
   const data = await readJson(request);
   const username = typeof data?.username === "string" ? data.username.trim().toLowerCase() : "";
   if (!OFFICE_USER.test(username)) throw fail(400, "Tên đăng nhập cần 3–64 ký tự gồm chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.");
+  const faculty = data.faculty;
+  const removing = assign && faculty === null;
+  if (removing) {
+    if (typeof data.previousFaculty !== "string" || !data.previousFaculty.trim()) throw fail(400, "Thiếu khoa cần gỡ.");
+  } else if (!faculties.includes(faculty)) throw fail(400, "Hãy chọn khoa có trong danh sách sinh viên.");
+  if (assign) {
+    if (!await store.assignFaculty(username, faculty, administrator, removing ? data.previousFaculty : null)) {
+      throw fail(409, "Không thể cập nhật khoa. Hãy làm mới danh sách giảng viên.");
+    }
+    return send(response, 200, null);
+  }
   if (typeof data.password !== "string" || data.password.length < 8 || data.password.length > 256) {
     throw fail(400, "Mật khẩu cần từ 8 đến 256 ký tự.");
   }
-  let wallet;
-  // Bản demo tự chọn ví thử nghiệm còn trống. Trên Sepolia, quản trị viên phải cung cấp địa chỉ ví.
-  if (!demoCookie) {
-    if (typeof data.wallet !== "string" || !isAddress(data.wallet.trim())) throw fail(400, "Địa chỉ ví không hợp lệ.");
-    wallet = getAddress(data.wallet.trim());
-    if (wallet === administrator || wallet === ZeroAddress) throw fail(400, "Hãy nhập ví riêng của giảng viên.");
-  }
-  const created = await store.createRegistrar(username, await hashPassword(data.password), wallet);
+  if (!demoCookie && data.wallet != null) throw fail(400, "Giảng viên tự liên kết ví sau khi đăng nhập.");
+  const created = await store.createRegistrar(username, await hashPassword(data.password), faculty);
   if (!created) {
-    throw fail(409, "Tên đăng nhập hoặc ví đã được sử dụng.");
+    throw fail(409, "Tên đăng nhập đã được sử dụng.");
   }
   return send(response, 201, created);
+}
+
+export async function linkWallet(request, response, { store, registry, origin, registryId }, staff, token) {
+  if (staff.wallet) throw fail(409, "Tài khoản đã liên kết ví.");
+  const { wallet, signature } = await readJson(request) ?? {};
+  if (typeof wallet !== "string" || !isAddress(wallet)) throw fail(400, "Địa chỉ ví không hợp lệ.");
+  const address = getAddress(wallet);
+  if (address === ZeroAddress || address === await registry.administrator()) {
+    throw fail(400, "Hãy chọn ví riêng của giảng viên.");
+  }
+  // Ràng buộc chữ ký với phiên hiện tại mà không gửi mã phiên cho trình duyệt.
+  const nonce = createHash("sha256").update(token).digest("hex");
+  const message = [
+    "Liên kết ví giảng viên trên Sepolia", origin, "Tài khoản: " + staff.username,
+    "Ví: " + address, "Sổ: " + registryId, "Mã xác nhận: " + nonce
+  ].join("\n");
+  if (signature === undefined) return send(response, 200, { message });
+  let signer;
+  try { signer = verifyMessage(message, signature); } catch { throw fail(400, "Chữ ký không hợp lệ."); }
+  if (signer !== address) throw fail(400, "Chữ ký không khớp với ví đã chọn.");
+  if (await registry.canIssue(address) || !await store.linkWallet(staff.username, address)) {
+    throw fail(409, "Ví hoặc tài khoản đã được sử dụng. Hãy kiểm tra lại.");
+  }
+  return send(response, 200, { username: staff.username, wallet: address, pending: true });
 }

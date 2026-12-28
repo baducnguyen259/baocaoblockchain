@@ -43,6 +43,7 @@ export function useChain(isLive, staff) {
     let revision = 0;
     async function refresh() {
       const current = ++revision;
+      setWalletError("");
       setWalletAccount("");
       setPermission(null);
       const address = await readWalletAccount(wallet).catch(() => "");
@@ -64,7 +65,7 @@ export function useChain(isLive, staff) {
     };
   }, [wallet]);
 
-  async function handleConnectMetaMask() {
+  async function handleConnectMetaMask(chooseAccount = false) {
     const provider = wallet ?? getMetaMask();
     if (!provider) {
       setWalletError("Hãy mở trang trong trình duyệt đã cài MetaMask để kết nối ví.");
@@ -74,11 +75,14 @@ export function useChain(isLive, staff) {
     setConnectingLive(true);
     setWalletError("");
     try {
-      const address = await connectMetaMask(provider);
+      const address = await connectMetaMask(provider, chooseAccount);
       if (!address) throw new Error("Hãy chọn một tài khoản MetaMask trên Sepolia.");
       setWalletAccount(address);
     } catch (error) {
-      setWalletError(error.code === 4902
+      if (chooseAccount && error.code === 4001) return;
+      setWalletError(chooseAccount && [-32601, 4200].includes(error.code)
+        ? "Hãy mở MetaMask và chọn đúng tài khoản trong tiện ích."
+        : error.code === 4902
         ? "Hãy bật mạng thử nghiệm Sepolia trong MetaMask rồi kết nối lại."
         : error.message || "Không kết nối được MetaMask.");
     } finally {
@@ -95,9 +99,9 @@ export function useChain(isLive, staff) {
       if (current) setPermission({ account, allowed: false, failed: true });
     });
     return () => { current = false; };
-  }, [chain, account]);
+  }, [chain, account, staff?.pending]);
 
-  const walletMismatch = Boolean(isLive && staff && account && account !== staff.wallet);
+  const walletMismatch = Boolean(isLive && staff?.wallet && account && account !== staff.wallet);
   const selectedPermission = permission?.account === account && !walletMismatch ? permission : null;
 
   return { chain, connectionError, account, selectedPermission, walletMismatch, connectingLive, walletError, handleConnectMetaMask };

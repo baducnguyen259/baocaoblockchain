@@ -9,7 +9,7 @@ import { validFiles } from "./documents.mjs";
 import { transcriptPdf } from "../services/pdf.mjs";
 
 const hash = value => createHash("sha256").update(value).digest("hex");
-const key = (wallet, t) => hash(JSON.stringify([wallet,t.institution,t.studentId]));
+const key = t => hash(JSON.stringify([t.institution,t.studentId]));
 const fields = ["institution","studentId","studentName","program","className","faculty","cohort"];
 
 export function createCampus({ registry, store, registryId, origin, demoCookie, campusPath }) {
@@ -37,14 +37,43 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
     }
   });
 
-  async function directory(issuer, only) {
-    const rows = db.prepare("SELECT id,data,username FROM profiles WHERE issuer=?").all(issuer);
-    const people = new Map(rows.filter(row => !only || row.id === only).map(row =>
-      [row.id, { ...JSON.parse(row.data), username: row.username, files: [] }]));
-    for (const file of await store.confirmed(registryId, issuer)) {
+  function faculties() {
+    return database().prepare(`SELECT DISTINCT trim(json_extract(data,'$.faculty')) AS faculty
+      FROM profiles WHERE trim(json_extract(data,'$.faculty')) <> ''`).all()
+      .map(row => row.faculty).sort((a,b) => a.localeCompare(b,"vi"));
+  }
+
+  function facultyStudents(faculty) {
+    if (!faculty) return [];
+    return database().prepare(`SELECT json_extract(data,'$.institution') AS institution,
+      json_extract(data,'$.studentId') AS studentId FROM profiles WHERE json_extract(data,'$.faculty')=?`)
+      .all(faculty).map(row => [row.institution, row.studentId]);
+  }
+
+  function checkStudents(staff, files) {
+    const lookup = database().prepare(`SELECT data FROM profiles WHERE json_extract(data,'$.institution')=?
+      AND json_extract(data,'$.studentId')=? ORDER BY rowid DESC LIMIT 1`);
+    for (const { transcript: t } of files) {
+      const row = lookup.get(t.institution,t.studentId);
+      const profile = row && JSON.parse(row.data);
+      if (!staff.faculty || profile?.faculty !== staff.faculty) throw fail(403,"Chỉ được nhập điểm cho sinh viên thuộc khoa được phân công.");
+      if (profile.studentName !== t.studentName || profile.program !== t.program) throw fail(400,"Họ tên hoặc chương trình đào tạo không khớp hồ sơ sinh viên.");
+    }
+  }
+
+  async function directory(studentRow, teacher) {
+    const rows = studentRow ? [studentRow] : db.prepare("SELECT data,username FROM profiles ORDER BY rowid").all();
+    const people = new Map();
+    for (const row of rows) {
+      const profile = JSON.parse(row.data);
+      if (teacher && profile.faculty !== teacher.faculty) continue;
+      people.set(key(profile), { ...profile, username: teacher ? undefined : row.username, files: [] });
+    }
+    const scope = studentRow || teacher ? [...people.values()].map(p => [p.institution, p.studentId]) : null;
+    for (const file of await store.confirmed(registryId, scope)) {
       const t = file.transcript;
-      const id = key(issuer,t);
-      if (only && id !== only) continue;
+      const id = key(t);
+      if ((studentRow || teacher) && !people.has(id)) continue;
       if (!people.has(id)) people.set(id, { institution:t.institution, studentId:t.studentId,
         studentName:t.studentName, program:t.program, files: [] });
       const edit = db.prepare("SELECT * FROM edits WHERE fp=?").get(file.fingerprint);
@@ -53,7 +82,7 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
     return [...people.values()];
   }
 
-  return async (req,res,staff,path) => {
+  async function handle(req,res,staff,path) {
     database();
     const ok = value => send(res,200,value);
     if (req.method === "POST" && path === "login") return student.login(req,res);
@@ -70,7 +99,7 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
         sessions.delete(token);
         return ok(null);
       }
-      return ok((await directory(row.issuer,session.id))[0]);
+      return ok((await directory(row))[0]);
     }
     if (req.method === "POST" && path === "pdf-check") {
       const { digest } = await readJson(req);
@@ -84,30 +113,43 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
       db.prepare("INSERT OR IGNORE INTO pdf VALUES(?,?)").run(hash(bytes),file.fingerprint);
       return ok({ data: bytes.toString("base64") });
     }
-    if (!staff || !await registry.canIssue(staff.wallet)) throw fail(403,"Cần quyền giảng viên.");
+    if (!staff?.wallet || !await registry.canIssue(staff.wallet)) throw fail(403,"Cần quyền giảng viên.");
     const issuer = staff.wallet;
-    if (req.method === "GET" && path === "students") return ok(await directory(issuer));
+    const admin = issuer === await registry.administrator();
+    if (req.method === "GET" && path === "students") {
+      if (!admin && !staff.faculty) return ok([]);
+      return ok(await directory(null, admin ? null : staff));
+    }
     if (req.method === "GET" && path === "queue") {
-      return ok(db.prepare("SELECT value FROM proposals").all().map(row => JSON.parse(row.value)));
+      const proposals = db.prepare("SELECT value FROM proposals").all().map(row => JSON.parse(row.value));
+      if (admin) return ok(proposals);
+      const students = new Set(facultyStudents(staff.faculty).map(([institution,studentId]) => key({ institution,studentId })));
+      return ok(proposals.filter(item => item.issuer === issuer && item.files.every(file => students.has(key(file.transcript)))));
     }
     if (req.method !== "POST") throw fail(404,"Không tìm thấy.");
     const data = await readJson(req,16*1024*1024);
     if (path === "profile") {
+      if (!admin) throw fail(403,"Chỉ Phòng đào tạo được thêm hoặc sửa hồ sơ sinh viên.");
       const profile = {};
       for (const field of fields) {
         const value = String(data[field] ?? "").trim();
         if ((!value && fields.indexOf(field)<4) || value.length > (field === "studentId" ? 32 : 100)) throw fail(400,"Thông tin sinh viên chưa hợp lệ.");
         profile[field] = value;
       }
-      const id = key(issuer,profile);
-      const old = db.prepare("SELECT * FROM profiles WHERE id=?").get(id);
+      // Giữ nguyên ID và tài khoản của hồ sơ cũ có khóa gắn với ví.
+      const old = db.prepare(`SELECT * FROM profiles
+        WHERE json_extract(data,'$.institution')=? AND json_extract(data,'$.studentId')=?
+        ORDER BY rowid DESC LIMIT 1`).get(profile.institution,profile.studentId);
+      const id = old?.id ?? key(profile);
       const username = data.disable ? null : data.username?.trim().toLowerCase() || old?.username || null;
       if (username && (!OFFICE_USER.test(username) || (!old?.password_hash && !data.password))) throw fail(400,"Cần tên đăng nhập 3–64 ký tự không dấu và mật khẩu.");
       if (data.password && (!username || typeof data.password !== "string" || data.password.length < 8 || data.password.length > 128)) throw fail(400,"Cần tài khoản và mật khẩu từ 8 đến 128 ký tự.");
       if (username && old?.username && username !== old.username && !data.password) throw fail(400,"Khi đổi tài khoản, hãy đặt mật khẩu mới.");
       const password = !username ? null : data.password ? await hashPassword(data.password) : old.password_hash;
       if (db.prepare("SELECT id FROM profiles WHERE username=? AND id<>?").get(username,id)) throw fail(409,"Tên đăng nhập đã tồn tại.");
-      db.prepare("INSERT OR REPLACE INTO profiles VALUES(?,?,?,?,?)").run(id,issuer,JSON.stringify(profile),username,password);
+      db.prepare(`INSERT INTO profiles VALUES(?,?,?,?,?)
+        ON CONFLICT(id) DO UPDATE SET data=excluded.data, username=excluded.username, password_hash=excluded.password_hash`)
+        .run(id,issuer,JSON.stringify(profile),username,password);
       return ok(null);
     }
     if (path === "finalize") {
@@ -124,6 +166,8 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
     }
     if (path === "prepare") {
       const files = validFiles(data.files,registryId);
+      if (!admin) checkStudents(staff,files);
+      if (!data.dual && !data.previous) return ok(null);
       const id = files[0].fingerprint;
       if (BigInt((await registry.record(id)).issuer) !== 0n) throw fail(409,"Mã này đã phát hành.");
       if (data.previous) {
@@ -138,5 +182,6 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
       return ok(null);
     }
     throw fail(404,"Không tìm thấy.");
-  };
+  }
+  return { handle, faculties, facultyStudents, checkStudents };
 }

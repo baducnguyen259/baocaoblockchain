@@ -1,6 +1,6 @@
 import { digestDocument, MAX_FILE_BYTES, parseDocument } from "#shared/transcript.js";
 
-export function demoDocumentRoutes(registry, registryId, documents, currentStaff) {
+export function demoDocumentRoutes(registry, registryId, documents, { currentStaff, campus }) {
   return async (request, response) => {
     response.setHeader("Cache-Control", "no-store");
     const fingerprint = request.url?.match(/^\/(0x[\da-f]{64})$/u)?.[1];
@@ -8,15 +8,22 @@ export function demoDocumentRoutes(registry, registryId, documents, currentStaff
 
     const staff = currentStaff(request);
     if (!staff) return response.writeHead(403).end();
+    let admin;
     try {
+      admin = staff.wallet === await registry.administrator();
       const { issuer } = await registry.records(fingerprint);
-      if (issuer !== staff.wallet || !await registry.authorizedIssuers(issuer)) return response.writeHead(403).end();
+      if (BigInt(issuer) === 0n || !await registry.authorizedIssuers(staff.wallet) ||
+          (request.method !== "GET" && issuer !== staff.wallet)) return response.writeHead(403).end();
     } catch {
       return response.writeHead(503).end();
     }
     if (request.method === "GET") {
       const document = documents.get(fingerprint);
       if (!document) return response.writeHead(404).end();
+      const { institution, studentId } = document.transcript;
+      if (!admin && !campus.facultyStudents(staff.faculty).some(([school,id]) => school === institution && id === studentId)) {
+        return response.writeHead(404).end();
+      }
       return response.writeHead(200, { "Content-Type": "application/json; charset=utf-8" })
         .end(JSON.stringify(document));
     }
@@ -37,10 +44,11 @@ export function demoDocumentRoutes(registry, registryId, documents, currentStaff
         return response.writeHead(400).end();
       }
 
+      if (!admin) campus.checkStudents(staff, [file]);
       documents.set(fingerprint, file);
       return response.writeHead(204).end();
-    } catch {
-      return response.writeHead(400).end();
+    } catch (error) {
+      return response.writeHead(error.status ?? 400).end();
     }
   };
 }

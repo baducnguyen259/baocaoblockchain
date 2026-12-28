@@ -47,11 +47,12 @@ export function createSession({ store, registry, origin, demoCookie }) {
       `${cookie}=${token}; Max-Age=${maxAge}; Path=/; HttpOnly; SameSite=Strict${secure ? "; Secure" : ""}`);
   }
 
-  /**
-   * POST /office/login kiểm tra mật khẩu và quyền phát hành của ví trên hợp đồng.
-   * Nếu cả hai hợp lệ, máy chủ lưu phiên 8 giờ, gửi mã phiên qua cookie HttpOnly
-   * và trả về tên đăng nhập cùng địa chỉ ví cho giao diện.
-   */
+  async function sessionInfo({ username, wallet }) {
+    if (wallet && await registry.canIssue(wallet)) return { username, wallet };
+    if (demoCookie) throw fail(403, "Tài khoản chưa được cấp quyền phát hành.");
+    return { username, wallet, pending: true };
+  }
+
   async function login(request, response) {
     const data = await readJson(request);
     const username = typeof data?.username === "string" ? data.username.trim().toLowerCase() : "";
@@ -64,15 +65,15 @@ export function createSession({ store, registry, origin, demoCookie }) {
     // Vẫn thực hiện phép so khớp khi không tìm thấy tài khoản để giảm chênh lệch thời gian phản hồi.
     const matches = await passwordMatches(password, credentials?.password_hash ?? await dummyHash);
     if (!matches || !credentials) throw fail(401, "Tên đăng nhập hoặc mật khẩu không đúng.");
-    if (!await registry.canIssue(credentials.wallet)) throw fail(403, "Tài khoản chưa được cấp quyền phát hành. Hãy liên hệ Phòng đào tạo.");
+    const info = await sessionInfo(credentials);
     const token = randomBytes(32).toString("base64url");
     if (!await store.login(token, credentials, new Date(Date.now() + SESSION_SECONDS * 1000))) {
       throw fail(401, "Tài khoản vừa thay đổi. Hãy đăng nhập lại.");
     }
     attempts.delete(`user:${username}`);
     setCookie(response, token, SESSION_SECONDS);
-    return send(response, 200, { username, wallet: credentials.wallet });
+    return send(response, 200, info);
   }
 
-  return { cookie, login, setCookie };
+  return { cookie, login, setCookie, sessionInfo };
 }

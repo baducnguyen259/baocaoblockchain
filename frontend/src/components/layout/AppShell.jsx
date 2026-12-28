@@ -10,6 +10,7 @@ const caption = "mt-[3px] block text-[.78rem] font-normal tracking-normal text-m
 const groups = [
   ["Đào tạo", [
     ["login", "Đăng nhập cán bộ", LogIn],
+    ["wallet", "Ví giảng viên", Wallet],
     ["issue", "Phát hành", NotebookPen],
     ["students", "Sinh viên", UsersRound],
     ["records", "Hồ sơ", Archive],
@@ -34,13 +35,13 @@ function getInitialTheme() {
 }
 
 export function AppShell({ route, onRouteChange, showIssue, manageRegistrars, networkLabel, connected,
-  account, isLive, connectingLive, walletError, onConnectMetaMask, staff, onLogout, writing, children }) {
+  account, isLive, connectingLive, walletError, walletMismatch, onChooseWallet, onConnectMetaMask, staff, onLogout, writing, children }) {
   const [theme, setTheme] = useState(getInitialTheme);
   const [open, setOpen] = useState(false);
   const login = route === "login";
-  const visible = { login: !staff, issue: showIssue, students: staff, records: isLive && staff,
-    approvals: staff, registrars: manageRegistrars, portal: true, verify: true, batch: true,
-    explorer: true, history: !isLive || staff };
+  const visible = { login: !staff, wallet: staff?.pending, issue: showIssue, students: showIssue, records: isLive && showIssue,
+    approvals: showIssue, registrars: manageRegistrars, portal: true, verify: true, batch: true,
+    explorer: true, history: !isLive || showIssue };
   const [group, items] = groups.find(([, list]) => list.some(([id]) => id === route));
   const title = items.find(([id]) => id === route)[1];
 
@@ -92,7 +93,7 @@ export function AppShell({ route, onRouteChange, showIssue, manageRegistrars, ne
       {!login && <header className="flex min-h-[76px] items-center justify-between gap-4 border-b bg-surface px-(--gutter) py-3 max-[921px]:min-h-[58px] max-[921px]:py-1.5">
         <div className="flex items-center gap-3 text-[.88rem] text-muted min-[921px]:max-[1151px]:hidden max-[651px]:hidden"><Landmark/>{group}<ChevronRight size={15}/><strong className="font-medium text-ink">{title}</strong></div>
         <div className={actions}>
-          {isLive && staff && route !== "verify" && (!account ?
+          {isLive && staff && route !== "verify" && route !== "wallet" && (!account ?
             <button type="button" className="button secondary" disabled={writing || connectingLive}
               onClick={onConnectMetaMask}><Wallet/>{connectingLive ? "Đang kết nối…" : "Kết nối MetaMask"}</button> :
             <span title={account}>MetaMask {account.slice(0,6)}…{account.slice(-4)}</span>)}
@@ -104,6 +105,13 @@ export function AppShell({ route, onRouteChange, showIssue, manageRegistrars, ne
           </> : route !== "portal" && <button className="button secondary" onClick={() => onRouteChange("login")}><LogIn/>Đăng nhập</button>}
         </div>
       </header>}
+      {walletMismatch && route !== "verify" && <Feedback className="mx-(--gutter) my-3 flex flex-wrap items-center justify-between gap-3"
+        id="wallet-mismatch" status={{ tone: "bad", text: <>
+          <span className="min-w-0">Để ký giao dịch, hãy chọn ví đã liên kết <code>{staff.wallet}</code>.</span>
+          <button type="button" className="button secondary compact" disabled={writing || connectingLive} onClick={onChooseWallet}>
+            <Wallet/>{connectingLive ? "Đang chọn tài khoản…" : "Chọn tài khoản khác"}
+          </button>
+        </> }} />}
       {walletError && <Feedback className="mx-(--gutter) my-3" id="wallet-status" status={{ text: walletError, tone: "bad" }} />}
       {children}
     </main>

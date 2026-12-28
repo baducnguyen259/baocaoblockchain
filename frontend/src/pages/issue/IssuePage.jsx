@@ -49,7 +49,7 @@ function readCourses(rows) {
   }));
 }
 
-export function IssuePage({ active, chain, connectionError, account, permission, writing, setWriting, onIssued, onPrintReady,
+export function IssuePage({ manageStudents, active, chain, connectionError, account, permission, writing, setWriting, onIssued, onPrintReady,
   correction, onCancelCorrection }) {
   const [reason, setReason] = useState("");
   const [profiles,setProfiles] = useState([]);
@@ -242,7 +242,7 @@ export function IssuePage({ active, chain, connectionError, account, permission,
     const dual = await chain.dual();
     if (previous && !reason.trim()) throw new Error("Hãy nhập lý do đính chính.");
     await stageDocuments(chain,files);
-    if (dual || previous) await officeRequest("campus/prepare",{ files, previous, reason:previous ? reason : "", dual });
+    if (!chain.isLive || dual || previous) await officeRequest("campus/prepare",{ files, previous, reason:previous ? reason : "", dual });
     if (!dual) return false;
     await chain.propose(account,files,previous);
     setIssued(null);
@@ -343,10 +343,11 @@ export function IssuePage({ active, chain, connectionError, account, permission,
                     try {
                       const list = await officeRequest("campus/students");
                       setProfiles(list.map(({files,...profile}) => profile));
-                      setStatus(list.length ? null : { text:"Chưa có hồ sơ. Thêm tại mục Sinh viên." });
+                      setStatus(list.length ? null : { text:manageStudents ? "Chưa có hồ sơ. Thêm tại mục Sinh viên." : "Chưa có sinh viên cùng khoa. Hãy liên hệ Phòng đào tạo." });
                     } catch (error) { setStatus({ text:error.message,tone:"bad" }); }
                   }}><UserSearch/>Tra hồ sơ</button>}
               </div>
+              {!manageStudents && !correction && <p className="mb-4 text-muted">Chọn Tra hồ sơ để nhập điểm cho sinh viên cùng khoa.</p>}
               {!correction && profiles.length > 0 && <label className="mb-4 grid gap-2">Chọn sinh viên
                 <select disabled={writing} value="" onChange={e => setStudent(profiles[Number(e.target.value)])}>
                   <option value="" disabled>Chọn hồ sơ để điền thông tin</option>
@@ -357,7 +358,7 @@ export function IssuePage({ active, chain, connectionError, account, permission,
                 {studentFields.map(({ name, label, ...input }) => (
                   <label key={name}>
                     {label}
-                    <input name={name} {...input} required readOnly={issuing || (hasOriginal && name === "studentId")} value={student[name] ?? ""}
+                    <input name={name} {...input} required readOnly={!manageStudents || issuing || (hasOriginal && name === "studentId")} value={student[name] ?? ""}
                       onChange={(event) => {
                         const { value } = event.target;
                         setStudent((current) => ({ ...current, [name]: value }));

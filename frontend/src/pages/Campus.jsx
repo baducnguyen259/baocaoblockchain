@@ -105,7 +105,7 @@ function Results({ person, chain, onPrint }) {
 }
 
 function Students(props) {
-  const { run, portal } = props;
+  const { run, portal, manageStudents } = props;
   const [people,setPeople] = useState([]);
   const [person,setPerson] = useState(null);
   const [query,setQuery] = useState("");
@@ -139,17 +139,19 @@ function Students(props) {
   return <>
     <section className="card">
       <div className="flex flex-wrap items-center gap-3 [&_.primary]:w-auto max-[651px]:[&_.button]:flex-auto"><label className="relative flex! min-w-0 flex-[1_1_260px] items-center [&_svg]:absolute [&_svg]:left-3.5 [&_svg]:text-muted [&_input]:pl-11"><Search/><input aria-label="Tìm sinh viên" placeholder="Tìm mã, tên, lớp, khoa, khóa" value={query} onChange={e => setQuery(e.target.value)}/></label>
-        <button className="button primary" onClick={() => setPerson({})}><UserPlus/>Thêm sinh viên</button></div>
-      {filtered.length ? <small>{filtered.length} sinh viên thuộc ví phát hành này</small> : !person && <div className="empty-state">
+        <button className="button secondary" onClick={() => run(async () => { await refresh(); setPerson(null); })} disabled={!!person}>Làm mới</button>
+        {manageStudents && <button className="button primary" onClick={() => setPerson({})}><UserPlus/>Thêm sinh viên</button>}</div>
+      {filtered.length ? <small>{filtered.length} sinh viên {manageStudents ? "trong sổ" : "cùng khoa"}</small> : !person && <div className="empty-state">
         <UsersRound/><strong>{people.length ? "Không tìm thấy sinh viên" : "Chưa có hồ sơ sinh viên"}</strong>
-        <p>{people.length ? "Thử tìm bằng mã sinh viên hoặc tên khác." : "Thêm sinh viên hoặc phát hành bảng điểm để tạo hồ sơ đầu tiên."}</p>
+        <p>{people.length ? "Thử tìm bằng mã sinh viên hoặc tên khác." : manageStudents ? "Thêm sinh viên hoặc phát hành bảng điểm để tạo hồ sơ đầu tiên." : "Hãy liên hệ Phòng đào tạo để kiểm tra khoa được phân công."}</p>
       </div>}
       {filtered.map(p => <button className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2.5 rounded-xl border bg-soft p-4 text-left text-ink hover:border-primary [&_strong]:text-deep max-[651px]:grid-cols-[minmax(0,1fr)_auto] max-[651px]:[&_svg]:col-start-2 max-[651px]:[&_svg]:row-[1/4]" key={JSON.stringify([p.institution,p.studentId])} onClick={() => setPerson(p)}>
         <strong>{p.studentName} · {p.studentId}</strong><span>{[p.institution,p.className,p.faculty,p.cohort].filter(Boolean).join(" · ")}</span>
-        <span>{p.files.length} bản · {p.username || "Chưa cấp tài khoản"}</span><ChevronRight/>
+        <span>{p.files.length} bản{manageStudents && ` · ${p.username || "Chưa cấp tài khoản"}`}</span><ChevronRight/>
       </button>)}
     </section>
-    {person && <form className="card" key={JSON.stringify([person.institution,person.studentId])} onSubmit={submit}>
+    {person && !manageStudents && <button className="button secondary w-fit" onClick={() => setPerson(null)}>Đóng hồ sơ</button>}
+    {person && manageStudents && <form className="card" key={JSON.stringify([person.institution,person.studentId])} onSubmit={submit}>
       <h2>{person.studentId ? "Hồ sơ và tài khoản" : "Thêm sinh viên"}</h2>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 [&_label]:min-w-0">{fields.map(({name,label},i) => <label key={name}>{label}
         <input name={name} required={i<4} readOnly={!!person.studentId && i<2} type={name==="password" ? "password" : "text"}
@@ -290,7 +292,7 @@ export function Campus(props) {
   }
   const Panel = { portal:Students,students:Students,batch:Batch,approvals:Approvals,explorer:Explorer }[route];
   return <section className="page campus wrap-anywhere" id={route}>
-    <h1 className="min-[651px]:[.page:has(.student-exit)_&]:inline-block">{labels[route]}</h1>
+    <h1 className="min-[651px]:[.page:has(.student-exit)_&]:inline-block">{route === "students" && !props.manageStudents ? "Tra cứu sinh viên" : labels[route]}</h1>
     {status && <p className="rounded-[10px] bg-tint p-3" role="status">{status}</p>}
     {chain ? <Panel {...props} run={run} portal={route==="portal"}/> : <p>Đang chờ kết nối blockchain…</p>}
   </section>;

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { Wallet } from "ethers";
 import { Readable } from "node:stream";
 import { test } from "node:test";
 import { createOfficeApi } from "../backend/routes/office.mjs";
@@ -40,42 +41,75 @@ test("only demo accepts localhost on its own host and port", async () => {
   }
 });
 
-test("only an administrator can provision a registrar with a separate wallet and an active grant", async () => {
+test("registrars sign their own wallet link and require a separate administrator grant", async () => {
   const admin = `0x${"33".repeat(20)}`;
   const password = "test1234";
   const sessions = new Map([["a".repeat(43), { username: "admin", wallet: admin }]]);
   const cookie = `__Host-office_session=${"a".repeat(43)}`;
+  const signer = Wallet.createRandom();
   let registrar;
   let allowed = false;
   const store = {
-    session: (token) => sessions.get(token),
+    session(token) {
+      const user = sessions.get(token);
+      return user && user.username === registrar?.username ? { ...user, wallet: registrar.wallet } : user;
+    },
+    linkWallet(username, address) {
+      assert.equal(username, registrar.username);
+      if (registrar.wallet) return false;
+      registrar.wallet = address;
+      return true;
+    },
     credentials: (username) => username === registrar?.username ? registrar : null,
     login(token, { username, wallet }) {
       sessions.set(token, { username, wallet });
       return true;
     },
-    createRegistrar(username, passwordHash, address) {
+    createRegistrar(username, passwordHash, faculty) {
       if (registrar) return null;
-      registrar = { username, wallet: address, password_hash: passwordHash };
-      return { username, wallet: address };
+      registrar = { username, wallet: null, faculty, password_hash: passwordHash };
+      return { username, wallet: null, faculty };
     }
   };
-  const registry = { administrator: () => admin, canIssue: (address) => allowed && address === wallet };
-  const api = createOfficeApi({ store, registry, registryId, origin });
-  const data = { username: "giaovu.cntt", password, wallet };
+  const registry = { administrator: () => admin, canIssue: (address) => address === admin || (allowed && address === signer.address) };
+  const api = createOfficeApi({ store, registry, registryId, origin, campusPath: ":memory:" });
+  const data = { username: "giaovu.cntt", password, faculty: "CNTT" };
+  await request(api, "/campus/profile", { cookie, data: {
+    studentId: "SV1", studentName: "An", program: "IT", institution: "A", faculty: "CNTT"
+  } });
   assert.equal((await request(api, "/registrars", { data })).status, 401);
-  for (const invalid of [{ wallet: admin }, { wallet: "invalid" }, { password: "test123" }, { password: "x".repeat(257) }, { username: "x" }]) {
+  for (const invalid of [{ faculty: undefined }, { faculty: "Unknown" }, { wallet: admin }, { wallet: "invalid" }, { password: "test123" }, { password: "x".repeat(257) }, { username: "x" }]) {
     assert.equal((await request(api, "/registrars", { cookie, data: { ...data, ...invalid } })).status, 400);
   }
   const created = await request(api, "/registrars", { cookie, data });
   assert.equal(created.status, 201);
-  assert.deepEqual(created.body, { username: data.username, wallet });
+  assert.deepEqual(created.body, { username: data.username, wallet: null, faculty: "CNTT" });
   assert.equal((await request(api, "/registrars", { cookie, data })).status, 409);
-  assert.equal((await request(api, "/login", { data })).status, 403);
-  allowed = true;
   const login = await request(api, "/login", { data });
   assert.equal(login.status, 200);
+  assert.equal(login.body.pending, true);
   const registrarCookie = login.cookie.split(";")[0];
+  const session = { cookie: registrarCookie };
+  for (const path of ["/registrars", "/documents", "/campus/students"]) {
+    assert.equal((await request(api, path, session)).status, 403);
+  }
+  const link = (wallet, signature) => request(api, "/wallet", { ...session, data: { wallet, signature } });
+  assert.equal((await link(admin)).status, 400);
+  const challenge = await link(signer.address);
+  assert.equal(challenge.status, 200);
+  const signature = await signer.signMessage(challenge.body.message);
+  assert.equal((await link(wallet, signature)).status, 400);
+  assert.equal((await link(signer.address, "invalid")).status, 400);
+  const linked = await link(signer.address, signature);
+  assert.equal(linked.body.wallet, signer.address);
+  assert.equal(linked.body.pending, true);
+  assert.equal((await link(signer.address, signature)).status, 409);
+  assert.equal((await request(api, "/documents", session)).status, 403);
+  assert.equal((await request(api, "/session", session)).body.pending, true);
+  assert.equal((await request(api, "/login", { data })).body.pending, true);
+  allowed = true;
+  assert.deepEqual((await request(api, "/session", session)).body, { username: data.username, wallet: signer.address });
+  assert.equal((await request(api, "/login", { data })).body.wallet, signer.address);
   assert.equal((await request(api, "/registrars", { cookie: registrarCookie })).status, 403);
   assert.equal((await request(api, "/registrars", { cookie: registrarCookie, data })).status, 403);
 });
@@ -96,13 +130,13 @@ test("office requires a server session and confirms files only against the staff
       assert.equal(account.wallet, wallet);
       for (const file of files) documents.set(file.fingerprint, file);
     },
-    document: async (_id, owner, fingerprint) => owner === wallet ? documents.get(fingerprint) : null,
+    document: async (_id, fingerprint) => documents.get(fingerprint),
     confirm: async (_id, owner, fingerprints) => {
       assert.equal(owner, wallet);
       confirmed = fingerprints;
     }
   };
-  const registry = { canIssue: async (owner) => owner === wallet, issuer: async () => issuer };
+  const registry = { administrator: () => wallet, canIssue: async (owner) => owner === wallet, issuer: async () => issuer };
   const api = createOfficeApi({ store, registry, registryId, origin });
   const file = createDocument({
     studentId: "SV01", studentName: "Sinh viên", program: "Ngành", institution: "Trường", term: "HK1 (2024-2025)",
@@ -148,7 +182,7 @@ test("student sessions see only their own records and lose access when disabled"
     confirmed: () => files
   };
   const api = createOfficeApi({ store, origin, registryId, campusPath:":memory:",
-    registry: { canIssue: () => true } });
+    registry: { administrator: () => wallet, canIssue: () => true } });
   const credentials = { username:"sv01", password:"password-test" };
   assert.equal((await request(api,"/campus/profile",{data:profile})).status,403);
   assert.equal((await request(api,"/campus/profile",{cookie,data:{...profile,...credentials}})).status,200);
@@ -160,4 +194,80 @@ test("student sessions see only their own records and lose access when disabled"
   assert.equal(me.body.files[0].file.fingerprint,files[0].fingerprint);
   assert.equal((await request(api,"/campus/profile",{cookie,data:{...profile,disable:true}})).status,200);
   assert.equal((await request(api,"/campus/me",student)).body,null);
+});
+
+test("lecturers can read all grades in their faculty without editing profiles or reading another faculty", async () => {
+  const teacherWallet = "0x" + "33".repeat(20);
+  const admin = { cookie: "__Host-office_session=" + "a".repeat(43) };
+  const teacher = { cookie: "__Host-office_session=" + "b".repeat(43) };
+  const profile = { institution: "Trường A", studentId: "SV01", studentName: "An", program: "IT", faculty: "CNTT" };
+  const different = { ...profile, institution: "Trường B", faculty: "Điện" };
+  const make = ({ faculty, ...info },term) => createDocument({
+    ...info, term, courses: [{ code: "HP1", title: "Toán", credits: 3, scoreHundredths: 800 }]
+  }, registryId);
+  const files = [make(profile,"HK1"), make(profile,"HK2"), make(different,"HK3")];
+  const inScope = (scope, { transcript: t }) => scope === null || scope.some(([school, id]) =>
+    school === t.institution && id === t.studentId);
+  const lecturer = { username:"teacher", wallet:teacherWallet, faculty:null };
+  const store = {
+    session: token => token.startsWith("a") ? { username:"admin", wallet } : lecturer,
+    registrars: () => [lecturer],
+    assignFaculty(username, faculty, adminWallet, previous) {
+      if (lecturer.wallet === adminWallet || username !== lecturer.username || lecturer.faculty !== previous) return false;
+      lecturer.faculty = faculty;
+      return true;
+    },
+    confirmed: () => files,
+    list: (id, before, scope) => files.filter(file => inScope(scope, file)).map(({ fingerprint }) => ({ fingerprint })),
+    document: (id, fp, scope) => files.find(file => file.fingerprint === fp && inScope(scope, file)),
+    stage: () => {}
+  };
+  const api = createOfficeApi({ store, origin, registryId, campusPath: ":memory:",
+    registry: { administrator: () => wallet, canIssue: () => true, record: () => ({ issuer: 0n }) } });
+  const post = (session, path, data) => request(api, path, { ...session, data });
+  const save = (session, data) => post(session, "/campus/profile", data);
+  for (const data of [profile, different, { ...profile, studentId:"SV02" }]) {
+    assert.equal((await save(admin, data)).status, 200);
+  }
+  const students = async user => (await request(api, "/campus/students", user)).body;
+  assert.deepEqual(await students(teacher), []);
+  assert.deepEqual((await request(api, "/documents", teacher)).body.rows, []);
+  assert.equal((await request(api, "/documents/" + files[0].fingerprint, teacher)).status, 404);
+  const assign = { username: "teacher", faculty: "CNTT" };
+  assert.equal((await post(teacher, "/registrars/faculty", assign)).status, 403);
+  assert.equal((await post(admin, "/registrars/faculty", assign)).status, 200);
+  assert.equal((await save(teacher, { ...profile, studentId:"SV03" })).status, 403);
+  assert.equal((await save(teacher, { ...profile, disable:true })).status, 403);
+  const visible = await students(teacher);
+  assert.deepEqual(visible.map(p => p.studentId), ["SV01","SV02"]);
+  assert.equal(visible[0].username, undefined);
+  assert.deepEqual(visible[0].files.map(f => f.file.transcript.term), ["HK1","HK2"]);
+  assert.equal((await students(admin))[0].files.length, 2);
+  assert.equal((await request(api, "/documents", teacher)).body.rows.length, 2);
+  assert.equal((await request(api, "/documents", admin)).body.rows.length, 3);
+  const path = "/documents/" + files[0].fingerprint;
+  assert.equal((await request(api, path, teacher)).status, 200);
+  assert.equal((await request(api, "/documents/" + files[2].fingerprint, teacher)).status, 404);
+  assert.equal((await request(api, path, admin)).status, 200);
+  assert.equal((await post(teacher, "/documents", [files[1]])).status, 200);
+  assert.equal((await post(teacher, "/documents", [files[1],files[2]])).status, 403);
+  assert.equal((await post(teacher, "/campus/prepare", { files:[files[2]],dual:true })).status, 403);
+  assert.equal((await post(admin, "/campus/prepare", { files:[files[0]],dual:true })).status, 200);
+  assert.deepEqual((await request(api, "/campus/queue", teacher)).body, []);
+  const remove = { username: "teacher", faculty: null, previousFaculty: "CNTT" };
+  assert.equal((await post(teacher, "/registrars/faculty", remove)).status, 403);
+  assert.equal((await post(admin, "/registrars/faculty", { ...remove, previousFaculty:"Điện" })).status, 409);
+  assert.equal((await post(teacher, "/campus/prepare", { files:[files[1]], dual:true })).status, 200);
+  assert.equal((await post(admin, "/registrars/faculty", remove)).status, 200);
+  assert.equal(lecturer.wallet, teacherWallet);
+  assert.deepEqual(await students(teacher), []);
+  assert.deepEqual((await request(api, "/campus/queue", teacher)).body, []);
+  assert.equal((await request(api, path, teacher)).status, 404);
+  assert.equal((await post(teacher, "/documents", [files[1]])).status, 403);
+  assert.equal((await post(admin, "/registrars/faculty", assign)).status, 200);
+  assert.equal((await request(api, path, teacher)).status, 200);
+  assert.equal((await save(admin, { ...profile, faculty: "Điện" })).status, 200);
+  assert.equal((await request(api, path, teacher)).status, 404);
+  assert.deepEqual((await request(api, "/documents", teacher)).body.rows, []);
+  assert.deepEqual((await students(teacher)).map(p => p.studentId), ["SV02"]);
 });

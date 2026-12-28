@@ -3,7 +3,7 @@ import { Feedback, PageIntro } from "../../components/ui/Ui.jsx";
 import { officeRequest } from "../../services/office.js";
 import { dateFormat, downloadTranscript, shortHex } from "../../utils/format.js";
 
-export function OfficeRecords({ active, issuances }) {
+export function OfficeRecords({ admin, active, issuances, wallet }) {
   const [records, setRecords] = useState([]);
   const [cursor, setCursor] = useState("");
   const [hasMore, setHasMore] = useState(false);
@@ -49,27 +49,35 @@ export function OfficeRecords({ active, issuances }) {
   return (
     <section id="records" className="page" hidden={!active} aria-labelledby="office-records-title">
       <PageIntro id="office-records-title" title="Hồ sơ bảng điểm"
-        description="Xem và tải lại bảng điểm đã lưu theo ví liên kết với tài khoản của bạn." />
+        description={admin ? "Xem hồ sơ bảng điểm của Phòng đào tạo và các giảng viên." : "Xem và tải bảng điểm của tất cả sinh viên trong khoa được phân công."}>
+        <button className="button secondary" disabled={busy} onClick={() => {
+          setStatus(null);
+          setCursor("");
+          setRevision(value => value + 1);
+        }}>Làm mới</button>
+      </PageIntro>
       <section className="card">
         <Feedback id="office-records-status" status={status} />
         {!records.length && <p>{busy ? "Đang tải hồ sơ…" : "Chưa có hồ sơ bảng điểm."}</p>}
         {records.length > 0 && <div className="table-scroll">
           <table aria-label="Hồ sơ bảng điểm">
             <thead>
-              <tr><th>Sinh viên</th><th>Học kỳ</th><th>Mã xác thực</th><th>Đối soát</th><th>Thao tác</th></tr>
+              <tr><th>Sinh viên</th><th>Học kỳ</th><th>Người lưu</th><th>Mã xác thực</th><th>Đối soát</th><th>Thao tác</th></tr>
             </thead>
             <tbody>
-              {records.map(({ fingerprint, studentId, studentName, term, confirmedAt }) => (
+              {records.map(({ fingerprint, studentId, studentName, term, createdBy, wallet: owner, confirmedAt }) => (
                 <tr key={fingerprint}>
-                  <td>{studentId} · {studentName}</td><td>{term}</td>
+                  <td>{studentId} · {studentName}</td><td>{term}</td><td title={owner}>{createdBy}</td>
                   <td><code title={fingerprint}>{shortHex(fingerprint)}</code></td>
                   <td>{confirmedAt ? dateFormat.format(new Date(confirmedAt)) : "Chờ xác nhận"}</td>
                   <td><div className="flex flex-wrap gap-1.5">
                     {confirmedAt
                       ? <button className="button secondary compact" type="button" disabled={busy}
                         onClick={() => act(fingerprint, true)}>Tải JSON</button>
-                      : <button className="button secondary compact" type="button" disabled={busy}
-                        onClick={() => act(fingerprint, false)}>Đối soát</button>}
+                      : owner === wallet
+                        ? <button className="button secondary compact" type="button" disabled={busy}
+                          onClick={() => act(fingerprint, false)}>Đối soát</button>
+                        : <span>Chờ người lưu đối soát</span>}
                   </div></td>
                 </tr>
               ))}

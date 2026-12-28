@@ -26,15 +26,15 @@ export function validFiles(value, registryId) {
 }
 
 /**
- * Xử lý việc lưu, đối soát và tra cứu hồ sơ trong sổ hiện tại theo ví của cán bộ đăng nhập.
+ * Xử lý việc lưu, đối soát và tra cứu hồ sơ trong sổ dùng chung của cán bộ được cấp quyền.
  * Hồ sơ có thể đã được lưu trong cơ sở dữ liệu khi giao dịch phát hành vẫn đang chờ xác nhận.
  */
-export async function documents(request, response, { store, registry, registryId }, staff, { pathname, searchParams }) {
+export async function documents(request, response, { store, registry, registryId }, staff, { pathname, searchParams }, campus) {
   const method = request.method;
   // POST /office/documents lưu các tệp ở trạng thái chờ để có thể đối soát sau khi ký giao dịch.
   if (method === "POST" && pathname === "/documents") {
     const files = validFiles(await readJson(request, 16 * 1024 * 1024), registryId);
-    if (!await registry.canIssue(staff.wallet)) throw fail(403, "Ví của tài khoản chưa có quyền phát hành trong sổ này.");
+    if (staff.wallet !== await registry.administrator()) campus.checkStudents(staff, files);
     await store.stage(registryId, staff, files);
     return send(response, 200, null);
   }
@@ -55,6 +55,7 @@ export async function documents(request, response, { store, registry, registryId
     // confirmed đếm số mã khớp ví, kể cả những mã đã được đối soát trước đó.
     return send(response, 200, { confirmed: issued.length });
   }
+  const scope = staff.wallet === await registry.administrator() ? null : campus.facultyStudents(staff.faculty);
   // GET /office/documents dùng cả thời điểm tạo và mã xác thực để phân trang khi nhiều hồ sơ cùng thời điểm.
   if (method === "GET" && pathname === "/documents") {
     const createdAt = searchParams.get("before");
@@ -63,15 +64,15 @@ export async function documents(request, response, { store, registry, registryId
       !FINGERPRINT.test(fingerprint ?? ""))) {
       throw fail(400, "Trang hồ sơ không hợp lệ.");
     }
-    const rows = await store.list(registryId, staff.wallet, createdAt ? { createdAt, fingerprint } : null);
+    const rows = await store.list(registryId, createdAt ? { createdAt, fingerprint } : null, scope);
     // Dòng thứ 51 cho biết còn trang tiếp theo mà không cần đếm toàn bộ hồ sơ.
     return send(response, 200, { rows: rows.slice(0, 50), hasMore: rows.length > 50 });
   }
-  // GET /office/documents/{fingerprint} trả về tệp JSON đầy đủ nếu hồ sơ thuộc ví đang đăng nhập.
+  // GET /office/documents/{fingerprint} trả về tệp JSON đầy đủ trong cùng sổ.
   const fingerprint = pathname.slice("/documents/".length);
   if (method === "GET" && pathname.startsWith("/documents/") && FINGERPRINT.test(fingerprint)) {
-    const file = await store.document(registryId, staff.wallet, fingerprint);
-    if (!file) throw fail(404, "Không tìm thấy hồ sơ trong tài khoản này.");
+    const file = await store.document(registryId, fingerprint, scope);
+    if (!file) throw fail(404, "Không tìm thấy hồ sơ trong sổ này.");
     return send(response, 200, file);
   }
   return send(response, 404, { message: "Đường dẫn không tồn tại." });

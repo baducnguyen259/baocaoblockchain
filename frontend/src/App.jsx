@@ -8,6 +8,7 @@ import { VerifyPage } from "./pages/verify/VerifyPage.jsx";
 import { isShareCode } from "#shared/shareCode.js";
 import { officeRequest } from "./services/office.js";
 import { OfficeLogin } from "./pages/auth/OfficeLogin.jsx";
+import { WalletSetup } from "./pages/accounts/WalletSetup.jsx";
 import { RegistrarPage } from "./pages/accounts/RegistrarPage.jsx";
 import { OfficeRecords } from "./pages/records/OfficeRecords.jsx";
 import { useChain } from "./hooks/useChain.js";
@@ -74,11 +75,13 @@ export function App() {
     return () => window.removeEventListener("hashchange", updateShare);
   }, []);
 
-  const showIssue = Boolean(staff);
-  const manageRegistrars = Boolean(staff && !walletMismatch && account === chain?.administrator);
-  const needsLogin = !staff && (requestedRoute === "issue" || requestedRoute === "registrars" ||
+  const showIssue = Boolean(staff && !staff.pending);
+  const manageRegistrars = Boolean(showIssue && staff.wallet && staff.wallet === chain?.administrator);
+  const canSignAsAdmin = manageRegistrars && account === staff.wallet;
+  const needsLogin = !staff && (requestedRoute === "wallet" || requestedRoute === "issue" || requestedRoute === "registrars" ||
     (["students","approvals"].includes(requestedRoute) || (isLive && ["records","history"].includes(requestedRoute))));
-  const route = needsLogin ? "login" : requestedRoute === "registrars" && !manageRegistrars ? "verify" : requestedRoute;
+  const setup = staff?.pending && ["wallet", "issue", "registrars", "students", "approvals", "records", "history"].includes(requestedRoute);
+  const route = setup ? "wallet" : needsLogin ? "login" : requestedRoute === "registrars" && !manageRegistrars ? "verify" : requestedRoute;
   const networkLabel = chain
     ? `Đã kết nối · Chain ${chain.config.chainId}`
     : connectionError ? "Chưa kết nối" : "Đang kết nối";
@@ -89,19 +92,22 @@ export function App() {
         networkLabel={networkLabel} connected={Boolean(chain)}
         account={account}
         isLive={isLive} connectingLive={connectingLive} staff={staff} writing={writing}
-        walletError={officeError || (walletMismatch && route !== "verify"
-          ? `Hãy chuyển MetaMask sang ví liên kết ${staff.wallet}.` : walletError)}
-        onLogout={logout} onConnectMetaMask={handleConnectMetaMask}>
+        walletError={officeError || walletError}
+        walletMismatch={walletMismatch} onChooseWallet={() => handleConnectMetaMask(true)}
+        onLogout={logout} onConnectMetaMask={() => handleConnectMetaMask()}>
         {["students","portal","batch","approvals","explorer"].includes(route) &&
           <Campus key={route} route={route} chain={chain} account={walletMismatch ? "" : account}
-            admin={manageRegistrars} writing={writing} setWriting={setWriting} onPrint={preparePrint} />}
+            admin={canSignAsAdmin} manageStudents={manageRegistrars} writing={writing} setWriting={setWriting} onPrint={preparePrint} />}
         {route === "login" && <OfficeLogin navigate={setRoute} loading={staff === undefined} onLogin={(session) => {
           setStaff(session);
           setRoute("issue");
         }} />}
+        {setup && <WalletSetup key={account} staff={staff} account={account} administrator={chain?.administrator}
+          onSession={(session) => { setStaff(session); setRoute("issue"); }}
+          writing={writing} setWriting={setWriting} connecting={connectingLive} onConnect={handleConnectMetaMask} />}
         {manageRegistrars && route === "registrars" && <RegistrarPage chain={chain} account={account}
           writing={writing} setWriting={setWriting} />}
-        {showIssue && <IssuePage active={route === "issue"} chain={chain} connectionError={connectionError}
+        {showIssue && <IssuePage manageStudents={manageRegistrars} active={route === "issue"} chain={chain} connectionError={connectionError}
           account={account} permission={selectedPermission} writing={writing} setWriting={setWriting}
           correction={correction} onCancelCorrection={() => setCorrection(null)}
           onIssued={() => setIssuances((count) => count + 1)}
@@ -109,11 +115,11 @@ export function App() {
         <VerifyPage active={route === "verify"} chain={chain} connectionError={connectionError}
           autoFingerprint={autoFingerprint} autoRegistryId={query.get("r")} autoShareCode={shareCode}
           onPrintReady={preparePrint} />
-        {(!isLive || staff) && <HistoryPage active={route === "history"} chain={chain} connectionError={connectionError}
+        {(!isLive || showIssue) && <HistoryPage active={route === "history"} chain={chain} connectionError={connectionError}
           account={walletMismatch ? "" : account} mayIssue={Boolean(selectedPermission?.allowed)} writing={writing}
           onCorrect={(record) => { setCorrection(record); setRoute("issue"); }}
           setWriting={setWriting} issuances={issuances} />}
-        {isLive && staff && <OfficeRecords active={route === "records"} issuances={issuances} />}
+        {isLive && showIssue && <OfficeRecords admin={manageRegistrars} active={route === "records"} issuances={issuances} wallet={staff.wallet} />}
       </AppShell>
       <PrintTranscript data={printData} />
     </>

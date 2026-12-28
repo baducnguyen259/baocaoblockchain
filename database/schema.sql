@@ -1,8 +1,10 @@
 CREATE TABLE IF NOT EXISTS office_staff (
   username text PRIMARY KEY,
   password_hash text NOT NULL,
-  wallet text NOT NULL
+  wallet text
 );
+ALTER TABLE office_staff ALTER COLUMN wallet DROP NOT NULL;
+ALTER TABLE office_staff ADD COLUMN IF NOT EXISTS faculty text;
 CREATE TABLE IF NOT EXISTS office_sessions (
   token_hash text PRIMARY KEY,
   username text NOT NULL REFERENCES office_staff ON DELETE CASCADE,

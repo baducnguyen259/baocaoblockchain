@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Feedback, PageIntro } from "../../components/ui/Ui.jsx";
 import { officeRequest } from "../../services/office.js";
-import { shortHex } from "../../utils/format.js";
 
 export function RegistrarPage({ chain, account, writing, setWriting }) {
+  const [faculties, setFaculties] = useState([]);
   const [registrars, setRegistrars] = useState([]);
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -12,9 +12,10 @@ export function RegistrarPage({ chain, account, writing, setWriting }) {
   useEffect(() => {
     let current = true;
     setLoading(true);
-    officeRequest("registrars").then(async (users) => {
+    officeRequest("registrars").then(async ({ users, faculties }) => {
+      if (current) setFaculties(faculties);
       const rows = await Promise.all(users.map(async (user) => ({
-        ...user, allowed: await chain.canIssue(user.wallet)
+        ...user, allowed: user.wallet && await chain.canIssue(user.wallet)
       })));
       if (current) setRegistrars(rows);
     }).catch(() => {
@@ -37,6 +38,21 @@ export function RegistrarPage({ chain, account, writing, setWriting }) {
     }
   }
 
+  async function updateFaculty(user, faculty) {
+    const { username } = user;
+    if (faculty === null && !window.confirm(`Gỡ ${user.faculty} khỏi tài khoản ${username}? Giảng viên sẽ mất quyền truy cập dữ liệu khoa này. Tài khoản và ví vẫn được giữ nguyên.`)) return;
+    setWriting(true);
+    try {
+      await officeRequest("registrars/faculty", { username, faculty, previousFaculty: user.faculty });
+      setStatus({ text: faculty === null ? `Đã gỡ ${user.faculty} khỏi ${username}.` : `Đã gán ${faculty} cho ${username}.`, tone: "good" });
+      setRevision(value => value + 1);
+    } catch (error) {
+      setStatus({ text: error.message, tone: "bad" });
+    } finally {
+      setWriting(false);
+    }
+  }
+
   async function create(event) {
     event.preventDefault();
     if (writing) return;
@@ -50,10 +66,13 @@ export function RegistrarPage({ chain, account, writing, setWriting }) {
     setStatus({ text: "Đang tạo tài khoản giảng viên…" });
     try {
       const user = await officeRequest("registrars", {
-        username: fields.get("username"), password: fields.get("password"), wallet: fields.get("wallet")
+        username: fields.get("username"), password: fields.get("password"), faculty: fields.get("faculty")
       });
       form.reset();
-      await grant(user);
+      if (chain.isLive) {
+        setStatus({ text: `Đã tạo tài khoản ${user.username}. Giảng viên có thể đăng nhập để liên kết ví.`, tone: "good" });
+        setRevision((value) => value + 1);
+      } else await grant(user);
     } catch (error) {
       setStatus({ text: error.message, tone: "bad" });
       setRevision((value) => value + 1);
@@ -62,20 +81,28 @@ export function RegistrarPage({ chain, account, writing, setWriting }) {
     }
   }
 
+  const facultyOptions = <>
+    <option value="" disabled>Chọn khoa</option>
+    {faculties.map(name => <option key={name} value={name}>{name}</option>)}
+  </>;
+
   return (
     <section id="registrars" className="page" aria-labelledby="registrar-title">
       <PageIntro id="registrar-title" title="Tài khoản giảng viên"
-        description="Giảng viên được phát hành bảng điểm và chỉ có thể thu hồi, đính chính bảng điểm do chính mình cấp." />
+        description="Giảng viên được tra cứu sinh viên, xem và tải tất cả bảng điểm trong khoa được phân công." />
       <div className="form-stack">
         <form className="card field-grid" onSubmit={create}>
           <h2 className="span-two">Cấp tài khoản</h2>
-          <label className={chain.isLive ? undefined : "span-two"}>Tên đăng nhập
+          <label>Tên đăng nhập
             <input name="username" autoComplete="off" required minLength={3} maxLength={64}
               placeholder="Ví dụ: giangvien.cntt" disabled={writing} />
           </label>
-          {chain.isLive && <label>Địa chỉ ví MetaMask của giảng viên
-            <input name="wallet" placeholder="0x…" required maxLength={42} disabled={writing} />
-          </label>}
+          <label className="min-w-0">Khoa
+            <select name="faculty" required defaultValue="" disabled={writing || loading} className="w-full min-w-0">
+              {facultyOptions}
+            </select>
+          </label>
+          {!loading && !faculties.length && <p className="span-two">Hãy nhập khoa trong hồ sơ sinh viên trước khi cấp tài khoản.</p>}
           <label>Mật khẩu
             <input type="password" name="password" autoComplete="new-password" placeholder="Tối thiểu 8 ký tự"
               required minLength={8} maxLength={256} disabled={writing} />
@@ -84,8 +111,10 @@ export function RegistrarPage({ chain, account, writing, setWriting }) {
             <input type="password" name="repeatPassword" autoComplete="new-password"
               required minLength={8} maxLength={256} disabled={writing} />
           </label>
-          {!chain.isLive && <p className="span-two">Mỗi tài khoản giảng viên được liên kết với một ví riêng.</p>}
-          <button className="button primary" disabled={writing || loading} type="submit">Cấp tài khoản giảng viên</button>
+          <p className="span-two">{chain.isLive
+            ? "Giảng viên tự liên kết ví sau khi đăng nhập. Làm mới danh sách để kiểm tra địa chỉ ví và cấp quyền phát hành."
+            : "Mỗi tài khoản giảng viên được liên kết với một ví riêng."}</p>
+          <button className="button primary" disabled={writing || loading || !faculties.length} type="submit">Cấp tài khoản giảng viên</button>
           <div className="span-two"><Feedback id="registrar-status" status={status} /></div>
         </form>
         <section className="card">
@@ -96,12 +125,25 @@ export function RegistrarPage({ chain, account, writing, setWriting }) {
           </div>
           {loading ? <p>Đang tải danh sách…</p> : <div className="table-scroll">
             <table aria-label="Danh sách giảng viên">
-              <thead><tr><th>Tên đăng nhập</th><th>Ví liên kết</th><th>Quyền phát hành</th></tr></thead>
+              <thead><tr><th>Tên đăng nhập</th><th>Khoa</th><th>Ví liên kết</th><th>Quyền phát hành</th></tr></thead>
               <tbody>{registrars.map((user) => <tr key={user.username}>
                 <td>{user.username}</td>
-                <td><code title={user.wallet}>{shortHex(user.wallet)}</code></td>
-                <td>{user.allowed ? <span className="pill bg-tint text-deep">Đã cấp quyền</span> :
+                <td>{user.faculty ? <div className="flex flex-wrap items-center gap-2">
+                  <span>{user.faculty}</span>
                   <button type="button" className="button secondary compact" disabled={writing}
+                    onClick={() => updateFaculty(user, null)}>Gỡ khoa</button>
+                </div> : <form className="flex items-center gap-2" onSubmit={event => {
+                  event.preventDefault();
+                  updateFaculty(user, new FormData(event.currentTarget).get("faculty"));
+                }}>
+                  <select aria-label={`Khoa của ${user.username}`} className="w-[148px] min-w-[130px] min-h-9 max-[691px]:w-[130px] truncate px-2 py-1.5 text-[.85rem] max-[691px]:min-h-11" name="faculty" required defaultValue="" disabled={writing}>
+                    {facultyOptions}
+                  </select>
+                  <button className="button secondary compact min-h-9 shrink-0 px-2.5 py-1.5 whitespace-nowrap max-[691px]:min-h-11" disabled={writing || !faculties.length}>Gán khoa</button>
+                </form>}</td>
+                <td>{user.wallet ? <code className="break-all">{user.wallet}</code> : "Chưa liên kết"}</td>
+                <td>{!user.wallet ? "Chờ liên kết ví" : user.allowed ? <span className="pill bg-tint text-deep">Đã cấp quyền</span> :
+                  <button type="button" className="button secondary compact" disabled={writing || account !== chain.administrator}
                     onClick={async () => {
                       setWriting(true);
                       try { await grant(user); } finally { setWriting(false); }

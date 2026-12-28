@@ -59,7 +59,7 @@ try {
       configureServer(server) {
         server.middlewares.use("/office", officeRoutes.api);
         server.middlewares.use("/rpc", officeRoutes.rpc);
-        server.middlewares.use("/demo-documents", demoDocumentRoutes(registry, deployment.registryId, documents, officeRoutes.currentStaff));
+        server.middlewares.use("/demo-documents", demoDocumentRoutes(registry, deployment.registryId, documents, officeRoutes));
         server.middlewares.use("/demo.json", (_request, response) => {
           response.setHeader("Content-Type", "application/json; charset=utf-8");
           response.setHeader("Cache-Control", "no-store");

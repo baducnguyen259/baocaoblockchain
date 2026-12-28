@@ -1,3 +1,4 @@
+import { createCampus } from "../backend/controllers/campus.mjs";
 import { randomBytes } from "node:crypto";
 import { createOfficeApi, validOfficeOrigin } from "../backend/routes/office.mjs";
 import { readJson } from "../backend/middlewares/http.mjs";
@@ -18,15 +19,17 @@ export async function createDemoOffice({ registry, ledger, registryId, signers, 
   const available = signers.slice(3).filter(signer => ![...users.values()].some(user => user.wallet === signer.address));
   for (const [index, username] of ["phongdaotao", "giaovu"].entries()) {
     const password = username === "phongdaotao" ? "123456789" : randomBytes(12).toString("base64url");
-    users.set(username, { username, wallet: signers[index].address, password_hash: await hashPassword(password) });
+    users.set(username, { username, faculty: users.get(username)?.faculty, wallet: signers[index].address, password_hash: await hashPassword(password) });
     console.log(`Đăng nhập demo ${username} · Mật khẩu phiên này: ${password}`);
   }
 
   const store = {
-    async confirmed(id, wallet) {
+    async confirmed(id) {
       const files = [];
       for (const file of ledger.documents.values()) {
-        if ((await registry.records(file.fingerprint)).issuer === wallet) files.push(file);
+        if (file.registryId !== id) continue;
+        const { issuer } = await registry.records(file.fingerprint);
+        if (BigInt(issuer) !== 0n) files.push(file);
       }
       return files;
     },
@@ -40,25 +43,33 @@ export async function createDemoOffice({ registry, ledger, registryId, signers, 
     },
     session(token) {
       const entry = sessions.get(token);
-      if (entry?.expiresAt > Date.now()) return entry.staff;
+      if (entry?.expiresAt > Date.now()) return { ...entry.staff, faculty: users.get(entry.staff.username)?.faculty };
       sessions.delete(token);
       return null;
     },
     logout: (token) => sessions.delete(token),
     registrars: (admin) => [...users.values()].filter(({ wallet }) => wallet !== admin)
-      .map(({ username, wallet }) => ({ username, wallet })),
-    createRegistrar(username, passwordHash) {
+      .map(({ username, wallet, faculty }) => ({ username, wallet, faculty })),
+    assignFaculty(username, faculty, admin, previous) {
+      const user = users.get(username);
+      if (!user || user.wallet === admin || (user.faculty ?? null) !== previous) return false;
+      users.set(username, { ...user, faculty });
+      return true;
+    },
+    createRegistrar(username, passwordHash, faculty) {
       if (users.has(username)) return null;
       if (!available.length) throw Object.assign(new Error("Đã dùng hết ví giảng viên của phiên demo."), { status: 409 });
       const wallet = available.shift().address;
-      users.set(username, { username, wallet, password_hash: passwordHash });
-      return { username, wallet };
+      users.set(username, { username, wallet, faculty, password_hash: passwordHash });
+      return { username, wallet, faculty };
     }
   };
-  const api = createOfficeApi({
+  const options = {
     store, registryId, origin, demoCookie: cookie,
     registry: { record: fp => registry.records(fp), administrator: () => registry.administrator(), canIssue: (wallet) => registry.authorizedIssuers(wallet) }
-  });
+  };
+  const campus = createCampus(options);
+  const api = createOfficeApi(options, campus);
 
   // Hardhat unlocks its test wallets. Only forward writes by the signed-in wallet.
   async function rpc(request, response) {
@@ -83,5 +94,5 @@ export async function createDemoOffice({ registry, ledger, registryId, signers, 
       response.writeHead(error.status ?? 503).end();
     }
   }
-  return { api, rpc, currentStaff: request => store.session(sessionToken(request,cookie)) };
+  return { api, rpc, campus, currentStaff: request => store.session(sessionToken(request,cookie)) };
 }
