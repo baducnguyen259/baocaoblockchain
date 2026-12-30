@@ -3,6 +3,7 @@ import { readFile, stat } from "node:fs/promises";
 import { extname } from "node:path";
 import { createReadStream } from "node:fs";
 import { createOfficeApi } from "./routes/office.mjs";
+import { createSepoliaRpc } from "./routes/sepolia-rpc.mjs";
 import { officeRegistry } from "./services/registry.mjs";
 import { openOfficeStore } from "./repositories/office.mjs";
 import { shareRoutes } from "./routes/transcript-sharing.mjs";
@@ -13,7 +14,9 @@ const dist = new URL("../dist/", import.meta.url);
 await stat(new URL("index.html", dist));
 const deployment = JSON.parse(await readFile(new URL("deployment.json", dist), "utf8"));
 if (deployment.chainId !== SEPOLIA_CHAIN_ID) throw new Error("Bản build cần cấu hình sổ Sepolia.");
-const registry = officeRegistry(deployment, process.env.SEPOLIA_RPC_URL || SEPOLIA_RPC_URL);
+const rpcUrl = process.env.SEPOLIA_RPC_URL || SEPOLIA_RPC_URL;
+const registry = officeRegistry(deployment, rpcUrl);
+const sepoliaRpc = createSepoliaRpc(rpcUrl, deployment.address);
 const store = await openOfficeStore(process.env.DATABASE_URL);
 const officeApi = createOfficeApi({ store, registry, registryId: deployment.registryId, origin: origin.origin });
 
@@ -38,6 +41,7 @@ async function serve(request, response) {
   response.setHeader("Referrer-Policy", "no-referrer");
   response.setHeader("X-Frame-Options", "DENY");
   const pathname = new URL(request.url, origin).pathname;
+  if (pathname === "/sepolia-rpc") return sepoliaRpc(request, response);
   if (pathname.startsWith("/office/")) {
     request.url = request.url.slice("/office".length);
     return officeApi(request, response);

@@ -17,7 +17,7 @@ Mở địa chỉ được in trong terminal, mặc định là `http://127.0.0.
 
 1. Bật Sepolia trong MetaMask và chọn ví testnet có SepoliaETH. Ví ký giao dịch triển khai sẽ là quản trị viên của sổ và có quyền phát hành. [Mạng Sepolia và các faucet](https://ethereum.org/developers/docs/networks/#sepolia)
 2. Chạy `npm.cmd run deploy:sepolia:wallet`. Mở địa chỉ được in trong terminal bằng Chrome có MetaMask, bấm **Ký triển khai bằng MetaMask** và kiểm tra mạng, tài khoản, phí gas trước khi xác nhận. Script chờ giao dịch thành công rồi lưu địa chỉ hợp đồng, ABI, ID sổ và hash giao dịch vào `frontend/public/deployment.json`.
-3. Tạo `.env.local` nếu chưa có và đặt `VITE_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com`. Biến `VITE_RPC_URL` đi vào bản build, nên dùng endpoint công khai. Có thể đặt `SEPOLIA_RPC_URL` trong `.env` để đổi RPC của script triển khai. [Biến môi trường của Vite](https://vite.dev/guide/env-and-mode)
+3. Máy chủ đọc Sepolia qua PublicNode theo mặc định. Đặt `SEPOLIA_RPC_URL` trong `.env` nếu cần đổi RPC. Trình duyệt gửi yêu cầu đọc tới `/sepolia-rpc` trên cùng máy chủ để tránh lỗi CORS. Giao dịch vẫn được ký và gửi qua MetaMask.
 4. Chạy `npm.cmd run build` và cấu hình máy chủ ở mục **Khu vực phòng đào tạo**. Người phát hành đăng nhập, kết nối MetaMask và ký giao dịch. Người nhận mở QR trực tiếp hoặc dùng tệp JSON để đối chiếu điểm.
 5. Để người khác quét QR trên thiết bị của họ, mở DApp qua tên miền HTTPS công khai trước khi tạo QR. QR tạo tại `127.0.0.1` chỉ mở được trên máy đang chạy ứng dụng.
 

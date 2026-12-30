@@ -33,8 +33,7 @@ export async function openDemo() {
 }
 
 export async function openSepolia() {
-  const rpcUrl = import.meta.env.VITE_RPC_URL;
-  if (!rpcUrl) throw new Error("Chưa cấu hình VITE_RPC_URL trong .env.local.");
+  const rpcUrl = new URL("sepolia-rpc", appBaseUrl()).href;
   const config = await loadConfig("deployment.json");
   if (config.chainId !== SEPOLIA_CHAIN_ID) {
     throw new Error("Cấu hình sổ bảng điểm phải trỏ tới Sepolia.");
