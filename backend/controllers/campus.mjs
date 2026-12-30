@@ -82,9 +82,32 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
     return [...people.values()];
   }
 
+  async function issuedCorrection(previous, original) {
+    const edits = db.prepare("SELECT fp FROM edits WHERE previous=? ORDER BY rowid").all(previous);
+    for (const { fp } of edits) {
+      const next = await registry.record(fp);
+      if (next.issuer === original.issuer && next.issuedAt >= original.issuedAt &&
+          (!original.revokedAt || next.issuedAt <= original.revokedAt)) return fp;
+    }
+  }
+
   async function handle(req,res,staff,path) {
     database();
     const ok = value => send(res,200,value);
+    if (req.method === "GET" && path === "corrections") {
+      const previous = new URL(req.url, origin).searchParams.get("previous");
+      const rows = previous || !staff
+        ? db.prepare("SELECT DISTINCT previous FROM edits WHERE previous=?").all(previous)
+        : db.prepare("SELECT DISTINCT previous FROM edits").all();
+      const links = {};
+      for (const row of rows) {
+        const original = await registry.record(row.previous);
+        if (!original.revokedAt && original.issuer !== staff?.wallet) continue;
+        const fp = await issuedCorrection(row.previous, original);
+        if (fp) links[row.previous] = fp;
+      }
+      return ok(links);
+    }
     if (req.method === "POST" && path === "login") return student.login(req,res);
     if (path === "me" || path === "logout") {
       const token = sessionToken(req,student.cookie);
@@ -172,7 +195,12 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
       if (BigInt((await registry.record(id)).issuer) !== 0n) throw fail(409,"Mã này đã phát hành.");
       if (data.previous) {
         if (files.length !== 1 || !data.reason?.trim() || data.reason.length > 500 ||
-          (await registry.record(data.previous)).issuer !== issuer) throw fail(400,"Cần bản gốc và lý do đính chính.");
+          !/^0x[0-9a-f]{64}$/.test(data.previous)) throw fail(400,"Cần bản gốc và lý do đính chính.");
+        const original = await registry.record(data.previous);
+        if (original.issuer !== issuer || original.revokedAt) throw fail(409,"Bản gốc không còn hiệu lực hoặc khác ví phát hành.");
+        if (await issuedCorrection(data.previous, original)) {
+          throw fail(409,"Đã cấp bản mới. Vào Nhật ký để hoàn tất thu hồi bản cũ.");
+        }
         db.prepare("INSERT OR IGNORE INTO edits VALUES(?,?,?,?)").run(id,data.previous,data.reason.trim(),staff.username);
       }
       if (data.dual) {

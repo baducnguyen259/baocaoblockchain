@@ -2,6 +2,7 @@ import { hashStudentId } from "#shared/transcript.js";
 import { BrowserProvider, Contract, getAddress, JsonRpcProvider, ZeroAddress, ZeroHash } from "ethers";
 import { SEPOLIA_CHAIN_ID } from "#shared/sepolia.js";
 import { appBaseUrl } from "../utils/format.js";
+import { officeRequest } from "./office.js";
 
 export async function openDemo() {
   const config = await loadConfig("demo.json");
@@ -131,16 +132,29 @@ async function openRegistry(config, rpcUrl, getSigner) {
   return buildChain(config, administrator, registry, provider, send);
 }
 
+export async function issuanceLogs(registry, filter, start, last) {
+  const logs = [];
+  for (let from = start; from <= last; from += 50000) {
+    logs.push(...await registry.queryFilter(filter, from, Math.min(from + 49999, last)));
+  }
+  return logs;
+}
+
 function buildChain(config, administrator, registry, provider, send) {
   const isLive = config.chainId === SEPOLIA_CHAIN_ID;
-  const supportsCorrections = registry.interface.hasFunction("replace");
+  const nativeReplace = registry.interface.hasFunction("replace");
+  const twoStepCorrection = isLive && !nativeReplace && registry.interface.hasFunction("revoke");
   const supportsIssuerNames = registry.interface.hasFunction("setIssuerName");
   function args(files, previous) {
     return [files.map(f => f.fingerprint), files.map(f => isLive ? ZeroHash : hashStudentId(f.transcript.studentId, config.registryId)), previous || ZeroHash];
   }
-  async function readRecord(fingerprint, record) {
-    const replacement = supportsCorrections && record.revokedAt
-      ? await registry.replacements(fingerprint) : ZeroHash;
+  async function readRecord(fingerprint, record, links) {
+    let replacement = null;
+    if (nativeReplace && record.revokedAt) replacement = await registry.replacements(fingerprint);
+    if (twoStepCorrection && record.revokedAt) {
+      links ??= await officeRequest(`campus/corrections?previous=${fingerprint}`).catch(() => ({}));
+      replacement = links[fingerprint] ?? null;
+    }
     return {
       issuer: record.issuer, issuedAt: Number(record.issuedAt), revokedAt: Number(record.revokedAt),
       replacement: replacement === ZeroHash ? null : replacement
@@ -150,7 +164,8 @@ function buildChain(config, administrator, registry, provider, send) {
     config,
     isLive,
     administrator,
-    supportsCorrections,
+    supportsCorrections: nativeReplace || twoStepCorrection,
+    twoStepCorrection,
     supportsIssuerNames,
     supportsDual: registry.interface.hasFunction("dualControl"),
     dual: () => registry.interface.hasFunction("dualControl") && registry.dualControl(),
@@ -190,12 +205,15 @@ function buildChain(config, administrator, registry, provider, send) {
     },
     async history(studentIdHash = null) {
       const issuedFilter = registry.filters.TranscriptIssued(null, null, studentIdHash || null);
-      const issuedLogs = await registry.queryFilter(issuedFilter, config.deploymentBlock);
+      const last = await provider.getBlockNumber();
+      const issuedLogs = await issuanceLogs(registry, issuedFilter, config.deploymentBlock, last);
+      const links = twoStepCorrection ? await officeRequest("campus/corrections") : {};
       return Promise.all([...issuedLogs].reverse().map(async (log) => {
         const [fingerprint, , studentIdHash] = log.args;
-        const details = await readRecord(fingerprint, await registry.records(fingerprint));
+        const details = await readRecord(fingerprint, await registry.records(fingerprint), links);
         return {
           ...details, fingerprint, studentIdHash,
+          pendingReplacement: !details.revokedAt && links[fingerprint],
           transactionHash: log.transactionHash
         };
       }));

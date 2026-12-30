@@ -29,6 +29,30 @@ async function request(api, url, { data, cookie, requestOrigin = origin, host } 
   return { status: response.status, body: response.body, cookie: headers["Set-Cookie"] };
 }
 
+test("Đính chính hai bước chỉ công khai liên kết cùng ví sau khi thu hồi bản cũ", async () => {
+  const previous = "0x" + "55".repeat(32);
+  const file = createDocument({ studentId:"SV1", studentName:"An", program:"IT", institution:"Trường", term:"HK1",
+    courses:[{ code:"HP1", title:"Toán", credits:2, scoreHundredths:800 }] }, registryId);
+  const old = { issuer:wallet, issuedAt:1n, revokedAt:0n };
+  const next = { issuer:0n, issuedAt:2n, revokedAt:0n };
+  const api = createOfficeApi({ origin, registryId, campusPath:":memory:",
+    store:{ session: () => ({ username:"admin", wallet }) },
+    registry:{ administrator: () => wallet, canIssue: () => true, record: fp => fp === previous ? old : next } });
+  const staff = { cookie:"__Host-office_session=" + "a".repeat(43) };
+  const prepare = data => request(api, "/campus/prepare", { ...staff, data:{ previous, files:[data], reason:"Sửa điểm" } });
+  const links = async options => (await request(api, "/campus/corrections" + (options ? "" : "?previous=" + previous), options)).body;
+  assert.equal((await prepare(file)).status, 200);
+  assert.deepEqual(await links(staff), {});
+  next.issuer = wallet;
+  assert.deepEqual(await links(), {});
+  assert.deepEqual(await links(staff), { [previous]:file.fingerprint });
+  assert.equal((await prepare(createDocument(file.transcript, registryId))).status, 409);
+  old.revokedAt = 3n;
+  assert.deepEqual(await links(), { [previous]:file.fingerprint });
+  next.issuer = "0x" + "66".repeat(20);
+  assert.deepEqual(await links(), {});
+});
+
 test("only demo accepts localhost on its own host and port", async () => {
   const options = { origin: "http://127.0.0.1:5173", registryId };
   const demo = createOfficeApi({ ...options, demoCookie: "demo_session" });

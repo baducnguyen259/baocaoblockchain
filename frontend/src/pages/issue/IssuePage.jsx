@@ -231,13 +231,18 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
       if (await prepare([file],correctionDigest,setStatus)) return;
       staged = true;
       if (chain.isLive) setStatus({ text: "Đã lưu hồ sơ. Đang chuẩn bị giao dịch…" });
-      const { record, saved } = await issueDocument(chain, account, file, correctionDigest,
-        () => setStatus({ text: "Đang chờ blockchain xác nhận…" }));
+      const { record, saved, pendingRevocation } = await issueDocument(chain, account, file, correctionDigest,
+        () => setStatus({ text: "Đang chờ blockchain xác nhận…" }),
+        () => setStatus({ text: "Đã cấp bản mới. Xác nhận giao dịch thứ hai trên MetaMask để thu hồi bản cũ." }));
       setIssued({ file, record });
       setIssuedTerms([]);
       pending.current = null;
       if (correction) closeCorrection();
-      setStatus(saved === false
+      setStatus(pendingRevocation
+        ? { text: saved
+          ? "Đã cấp bản mới nhưng chưa xác nhận thu hồi bản cũ. Tải JSON bản mới và vào Nhật ký để kiểm tra, hoàn tất thu hồi. Không phát hành lại."
+          : "Đã cấp bản mới nhưng kho chưa xác nhận. Tải JSON và đối soát trong Hồ sơ trước khi hoàn tất thu hồi bản cũ ở Nhật ký. Không phát hành lại.", tone:"bad" }
+        : saved === false
         ? { text: chain.isLive ? "Đã phát hành. Vào Hồ sơ để đối soát với blockchain hoặc tải JSON tại đây."
           : "Đã phát hành. Kho demo chưa lưu được chi tiết, hãy tải JSON để xác minh điểm." }
         : { text: correction ? "Đã cấp bản đính chính và đánh dấu bản cũ là đã thay thế."
@@ -323,6 +328,8 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
       {correction && (
         <section className="card" aria-label="Bảng điểm gốc">
           <h2>Cấp bản đính chính</h2>
+          {chain?.twoStepCorrection && <p>Sepolia cần hai lần ký trên MetaMask. Lần đầu cấp bản mới, lần sau thu hồi bản cũ.
+            Cả hai bản còn hiệu lực cho đến khi thu hồi thành công. Phòng đào tạo lưu liên kết giữa hai bản.</p>}
           <label>Lý do đính chính<input maxLength={500} value={reason} onChange={e => setReason(e.target.value)} /></label>
           <p className="font-mono wrap-anywhere">{correctionDigest}</p>
           <div className="batch-controls">

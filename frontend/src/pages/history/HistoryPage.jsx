@@ -151,7 +151,7 @@ export function HistoryPage({ active, chain, connectionError, account, mayIssue,
                 </tr>
               </thead>
               <tbody>
-                {pagedRecords.map(({ fingerprint, issuer, issuedAt, revokedAt, transactionHash, replacement }) => {
+                {pagedRecords.map(({ fingerprint, issuer, issuedAt, revokedAt, transactionHash, replacement, pendingReplacement }) => {
                   const mayRevoke = account === chain.administrator || (mayIssue && account === issuer);
                   return (
                     <tr key={fingerprint}>
@@ -167,18 +167,18 @@ export function HistoryPage({ active, chain, connectionError, account, mayIssue,
                       <td>{dateFormat.format(issuedAt * 1000)}</td>
                       <td>
                         <span className={`pill ${revokedAt ? "bg-alert text-error" : "bg-tint text-deep"}`}>
-                          {replacement ? "Đã được thay thế" : revokedAt ? "Đã thu hồi" : "Hiệu lực"}
+                          {replacement ? "Đã được thay thế" : revokedAt ? "Đã thu hồi" : pendingReplacement ? "Còn hiệu lực · Chờ thu hồi" : "Hiệu lực"}
                         </span>
                       </td>
                       <td>
                         <div className="flex flex-wrap gap-1.5">
                           {!revokedAt && mayRevoke && <button type="button" className="button min-h-8 border-line bg-surface text-danger enabled:hover:bg-alert" disabled={writing}
-                            onClick={() => askToRevoke(fingerprint)}>Thu hồi</button>}
-                          {!revokedAt && chain.supportsCorrections && mayIssue && account === issuer &&
+                            onClick={() => askToRevoke(fingerprint)}>{pendingReplacement ? "Hoàn tất thu hồi" : "Thu hồi"}</button>}
+                          {!revokedAt && !pendingReplacement && chain.supportsCorrections && mayIssue && account === issuer &&
                             <button type="button" className="button secondary compact" disabled={writing}
                               onClick={() => onCorrect({ fingerprint, issuer })}>Đính chính</button>}
-                          {replacement && <a className="button plain" target="_blank" rel="noopener"
-                            href={verificationUrl({ fingerprint: replacement, registryId: chain.config.registryId })}>Xem bản mới</a>}
+                          {(replacement || pendingReplacement) && <a className="button plain" target="_blank" rel="noopener"
+                            href={verificationUrl({ fingerprint: replacement || pendingReplacement, registryId: chain.config.registryId })}>Xem bản mới</a>}
                         </div>
                       </td>
                     </tr>

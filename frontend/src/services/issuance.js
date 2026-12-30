@@ -19,18 +19,33 @@ async function saveConfirmed(chain, files) {
   }
 }
 
-export async function issueDocument(chain, account, file, correctionDigest, onSent) {
+export async function issueDocument(chain, account, file, correctionDigest, onSent, onRevoke) {
   const existing = await chain.lookup(file.fingerprint);
+  const twoStep = correctionDigest && chain.twoStepCorrection;
+  if (twoStep) {
+    const old = await chain.lookup(correctionDigest);
+    if (!old || old.issuer !== account || old.revokedAt) throw new Error("Bản gốc không hợp lệ hoặc khác ví phát hành.");
+  }
   const studentHash = chain.isLive ? null : hashStudentId(file.transcript.studentId, chain.config.registryId);
   if (!existing) {
-    if (correctionDigest) await chain.replace(account, correctionDigest, file.fingerprint, studentHash, onSent);
+    if (correctionDigest && !twoStep) await chain.replace(account, correctionDigest, file.fingerprint, studentHash, onSent);
     else await chain.issue(account, file.fingerprint, onSent, studentHash);
   } else if (existing.issuer !== account || existing.revokedAt ||
       (correctionDigest && (await chain.lookup(correctionDigest))?.replacement !== file.fingerprint)) {
     throw new Error("Mã xác thực đã được xử lý.");
   }
   const record = existing ?? await chain.lookup(file.fingerprint);
+  if (twoStep && (record?.issuer !== account || record.revokedAt)) throw new Error("Chưa xác nhận được bản mới.");
   const saved = await saveConfirmed(chain, [file]);
+  if (twoStep) {
+    if (!saved) return { record, saved, pendingRevocation:true };
+    onRevoke?.();
+    try {
+      await chain.revoke(account, correctionDigest);
+    } catch {
+      return { record, saved, pendingRevocation:true };
+    }
+  }
   return { record, saved };
 }
 
