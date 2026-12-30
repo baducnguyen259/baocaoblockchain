@@ -1,9 +1,10 @@
 import { COURSE_DETAILS, MAX_COURSES, TERM_DETAILS, transcriptFields } from "#shared/transcript.js";
+import { calculateScores, componentKeys, validMark } from "./courseScores.js";
 
 /**
  * Parse CSV bảng điểm hàng loạt.
  * Cột bắt buộc: studentId, studentName, institution, program, term,
- *               courseCode, courseTitle, credits, score
+ *               courseCode, courseTitle, credits, regular1…3 theo tín chỉ, finalExam
  * Cột tùy chọn: cumulativeGpa, totalCreditsEarned, graduationStatus
  * Các dòng cùng studentId + term được gom thành 1 bảng điểm.
  * Mọi lỗi đều kèm số dòng CSV. Toàn bộ dữ liệu được validate trước khi
@@ -46,25 +47,45 @@ function validateRow(row, idx, lineNum) {
   const code        = requireText(get("coursecode"),  "courseCode",  lineNum);
   const title       = requireText(get("coursetitle"), "courseTitle", lineNum);
 
-  // Credits — phải là số nguyên 1–30, không được trống
   const creditsStr = get("credits").trim();
   if (!creditsStr) throw new Error(`Dòng ${lineNum}: ô "credits" không được để trống.`);
   const credits = Number(creditsStr);
-  if (!Number.isInteger(credits) || credits < 1 || credits > 30) {
-    throw new Error(`Dòng ${lineNum}: số tín chỉ "${creditsStr}" không hợp lệ (cần số nguyên 1–30).`);
+  if (!componentKeys(credits).length) {
+    throw new Error(`Dòng ${lineNum}: số tín chỉ "${creditsStr}" không hợp lệ (cần số nguyên 2–4).`);
   }
 
-  const scoreStr = get("score").trim();
-  const ungraded = get("gradestatus").toLowerCase() === "ungraded";
-  if (!scoreStr && !ungraded) throw new Error(`Dòng ${lineNum}: ô "score" không được để trống.`);
-  if (scoreStr && ungraded) throw new Error(`Dòng ${lineNum}: học phần đã có điểm không thể đánh dấu chưa có điểm.`);
-  const scoreNum = Number(scoreStr);
-  if (!Number.isFinite(scoreNum) || scoreNum < 0 || scoreNum > 10) {
-    throw new Error(`Dòng ${lineNum}: điểm "${scoreStr}" không hợp lệ (cần số từ 0 đến 10).`);
-  }
-  const scoreHundredths = ungraded ? null : Math.round(scoreNum * 100);
+  return { studentId, studentName, institution, program, term, code, title, credits };
+}
 
-  return { studentId, studentName, institution, program, term, code, title, credits, scoreHundredths };
+function readScore(row, idx, credits, details) {
+  const score = row[idx.score];
+  const keys = ["regular1", "regular2", "regular3", "regular4", "finalExam"];
+  if (row[idx.gradestatus]?.toLowerCase() === "ungraded") {
+    if (score || details.regularAverage !== undefined || keys.some(key => details[key] !== undefined)) {
+      throw new Error("Học phần chưa có điểm phải để trống các ô điểm.");
+    }
+    return null;
+  }
+  // Tệp cũ chỉ nhập tổng kết, không có cột cuối kỳ.
+  if (idx.finalexam === -1) {
+    if (!score || !validMark(Number(score))) throw new Error("Cần điểm tổng kết từ 0 đến 10.");
+    return Math.round(Number(score) * 100);
+  }
+  const required = [...componentKeys(credits), "finalExam"];
+  for (const key of keys) {
+    if (required.includes(key)) {
+      if (!validMark(details[key])) throw new Error(`Cần điểm ${key} từ 0 đến 10, tối đa 2 chữ số thập phân.`);
+    } else if (details[key] !== undefined) {
+      throw new Error(`Học phần ${credits} tín chỉ phải để trống ${key}.`);
+    }
+  }
+  const result = calculateScores(credits, details);
+  if (score && Number(score) !== result.score) throw new Error(`Điểm score phải bằng ${result.score} hoặc để trống.`);
+  if (details.regularAverage !== undefined && details.regularAverage !== result.regularAverage) {
+    throw new Error(`Điểm regularAverage phải bằng ${result.regularAverage} hoặc để trống.`);
+  }
+  details.regularAverage = result.regularAverage;
+  return Math.round(result.score * 100);
 }
 
 function parseOptionalExtra(row, idx, lineNum) {
@@ -109,14 +130,19 @@ export function parseTranscriptCsv(csvText) {
 
   const headers = parseCsvLine(lines[0].text).map((h) => h.toLowerCase().trim());
   const required = ["studentid", "studentname", "institution", "program", "term",
-    "coursecode", "coursetitle", "credits", "score"];
+    "coursecode", "coursetitle", "credits"];
+  if (!headers.includes("score") || headers.some(h => /^regular(\d+|average)$|^finalexam$/.test(h))) {
+    required.push("regular1", "finalexam");
+  }
+  const duplicate = headers.find((h, i) => h && headers.indexOf(h) !== i);
+  if (duplicate) throw new Error(`CSV trùng cột: ${duplicate}`);
   const idx = Object.fromEntries(required.map((col) => [col, headers.indexOf(col)]));
   const missing = required.filter((col) => idx[col] === -1);
   if (missing.length) throw new Error(`CSV thiếu cột: ${missing.join(", ")}`);
 
   // Cột tùy chọn — không bắt buộc
   const detailKeys = [...Object.keys(COURSE_DETAILS), ...Object.keys(TERM_DETAILS)];
-  for (const col of ["cumulativegpa", "totalcreditsearned", "graduationstatus", "gradestatus",
+  for (const col of ["score", "cumulativegpa", "totalcreditsearned", "graduationstatus", "gradestatus",
     ...detailKeys.map((key) => key.toLowerCase())]) {
     idx[col] = headers.indexOf(col);
   }
@@ -127,7 +153,7 @@ export function parseTranscriptCsv(csvText) {
     try {
       const row = parseCsvLine(text);
       if (row.length > headers.length) throw new Error("Số ô vượt quá số cột trong tiêu đề.");
-      const { code, title, credits, scoreHundredths, ...student } = validateRow(row, idx, lineNum);
+      const { code, title, credits, ...student } = validateRow(row, idx, lineNum);
       function readDetails(fields) {
         const details = {};
         for (const [key, [, type]] of Object.entries(fields)) {
@@ -137,7 +163,9 @@ export function parseTranscriptCsv(csvText) {
         return details;
       }
       const extra = { ...parseOptionalExtra(row, idx, lineNum), ...readDetails(TERM_DETAILS) };
-      const course = { code, title, credits, scoreHundredths, ...readDetails(COURSE_DETAILS) };
+      const details = readDetails(COURSE_DETAILS);
+      const scoreHundredths = readScore(row, idx, credits, details);
+      const course = { code, title, credits, scoreHundredths, ...details };
       const value = transcriptFields({ ...student, ...extra, courses: [course] });
       const key = JSON.stringify([student.studentId, student.term]);
       const group = groups.get(key);

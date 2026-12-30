@@ -1,8 +1,27 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { parseTranscriptCsv } from "../frontend/src/utils/csv.js";
 import { createDocument, digestDocument, gradeSummary, parseDocument } from "#shared/transcript.js";
 import { academicTermKey, compareAcademicTerms } from "#shared/academicTerms.js";
+
+test("Mẫu CSV tính điểm 2–4 tín chỉ giống nhập tay", () => {
+  const csv = readFileSync(new URL("../frontend/src/pages/issue/bang-diem-mau.csv", import.meta.url), "utf8");
+  const [term] = parseTranscriptCsv(csv);
+  assert.deepEqual(term.courses.map(c => [c.credits, c.regularAverage, c.scoreHundredths]),
+    [[2, 8, 730], [3, 7.3, 779], [4, 7.5, 785]]);
+});
+
+test("CSV phân biệt điểm 0 với chưa có điểm và từ chối điểm sai, thiếu, thừa", () => {
+  const header = "studentId,studentName,institution,program,term,courseCode,courseTitle,credits,regular1,regular2,regular3,finalExam,gradeStatus,score";
+  const parse = marks => parseTranscriptCsv(header + "\nSV01,Tên,Trường,Ngành,HK1,HP01,Môn," + marks)[0].courses[0];
+  assert.equal(parse("2,0,,,0").scoreHundredths, 0);
+  assert.equal(parse("3,,,,,ungraded").scoreHundredths, null);
+  for (const marks of ["1,8,,,7", "5,8,8,8,7", "3,7,,,8", "2,7,8,,8", "4,7,7,7,", "2,11,,,8",
+    "2,7,,,8,ungraded", "2,8,,,7,,9", "2,7,,,7.123"]) {
+    assert.throws(() => parse(marks), e => e instanceof AggregateError && /^Dòng 2:/.test(e.errors[0]), marks);
+  }
+});
 
 test("CSV reports errors across separate physical lines before returning a batch", () => {
   const header = "studentId,studentName,institution,program,term,courseCode,courseTitle,credits,score,termGpa10";
@@ -22,11 +41,16 @@ test("CSV reports errors across separate physical lines before returning a batch
   assert.equal(parsed[0].courses.length, 2);
 });
 
+test("CSV có điểm thành phần không được dùng score thay cho finalExam", () => {
+  const header = "studentId,studentName,institution,program,term,courseCode,courseTitle,credits,score,regular1";
+  assert.throws(() => parseTranscriptCsv(header + "\nSV01,Tên,Trường,Ngành,HK1,HP01,Môn,2,8,7"), /finalexam/i);
+});
+
 test("detailed CSV preserves assessment columns and distinguishes an ungraded course from zero", () => {
   const csv = [
-    "studentId,studentName,institution,program,term,courseCode,courseTitle,credits,score,gradeStatus,regular1,letterGrade,termGpa10",
-    "SV01,Sinh viên,Trường,Ngành,HK2 (2023-2024),0101,Học phần 1,2,0,,8,F,6.75",
-    "SV01,Sinh viên,Trường,Ngành,HK2 (2023-2024),0102,Học phần 2,3,,ungraded,,,6.75"
+    "studentId,studentName,institution,program,term,courseCode,courseTitle,credits,score,gradeStatus,regular1,letterGrade,termGpa10,finalExam",
+    "SV01,Sinh viên,Trường,Ngành,HK2 (2023-2024),0101,Học phần 1,2,0,,0,F,6.75,0",
+    "SV01,Sinh viên,Trường,Ngành,HK2 (2023-2024),0102,Học phần 2,3,,ungraded,,,6.75,"
   ].join("\n");
   const [transcript] = parseTranscriptCsv(csv);
   assert.equal(transcript.termGpa10, 6.75);

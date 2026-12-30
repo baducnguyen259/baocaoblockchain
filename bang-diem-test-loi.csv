@@ -1,0 +1,13 @@
+﻿studentId,studentName,institution,program,term,courseCode,courseTitle,credits,regular1,regular2,regular3,regularAverage,finalExam,score,letterGrade,passed,gradeStatus
+[MSSV],[Họ tên],[Trường],[Ngành],HK1 (2025-2026),ERR101,Học phần thử lỗi 1,1,8,,,,7,,,,
+[MSSV],[Họ tên],[Trường],[Ngành],HK1 (2025-2026),ERR102,Học phần thử lỗi 2,5,7,8,9,,8,,,,
+[MSSV],[Họ tên],[Trường],[Ngành],HK1 (2025-2026),ERR103,Học phần thử lỗi 3,3,7,,,,8,,,,
+[MSSV],[Họ tên],[Trường],[Ngành],HK1 (2025-2026),ERR104,Học phần thử lỗi 4,4,7,8,,,8,,,,
+[MSSV],[Họ tên],[Trường],[Ngành],HK1 (2025-2026),ERR105,Học phần thử lỗi 5,2,7,8,,,8,,,,
+[MSSV],[Họ tên],[Trường],[Ngành],HK1 (2025-2026),ERR106,Học phần thử lỗi 6,3,7,8,,,,,,,
+[MSSV],[Họ tên],[Trường],[Ngành],HK1 (2025-2026),ERR107,Học phần thử lỗi 7,2,-1,,,,7,,,,
+[MSSV],[Họ tên],[Trường],[Ngành],HK1 (2025-2026),ERR108,Học phần thử lỗi 8,3,7,8,,,10.01,,,,
+[MSSV],[Họ tên],[Trường],[Ngành],HK1 (2025-2026),ERR109,Học phần thử lỗi 9,4,7,8,8.123,,8,,,,
+[MSSV],[Họ tên],[Trường],[Ngành],HK1 (2025-2026),ERR110,Học phần thử lỗi 10,3,7,7.5,,7.2,8,,,,
+[MSSV],[Họ tên],[Trường],[Ngành],HK1 (2025-2026),ERR111,Học phần thử lỗi 11,3,7,7.5,,7.3,8,8,,,
+[MSSV],[Họ tên],[Trường],[Ngành],HK1 (2025-2026),ERR112,Học phần thử lỗi 12,2,0,,,,,,,,ungraded

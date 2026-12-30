@@ -1,0 +1,4 @@
+﻿studentId,studentName,institution,program,term,courseCode,courseTitle,credits,regular1,regular2,regular3,finalExam
+[MSSV],[Họ tên],[Trường],[Ngành],HK1 (2026-2027),HP01,Học phần 1,2,8,,,7
+[MSSV],[Họ tên],[Trường],[Ngành],HK1 (2026-2027),HP02,Học phần 2,3,7,7.5,,8
+[MSSV],[Họ tên],[Trường],[Ngành],HK1 (2026-2027),HP03,Học phần 3,4,7,7.5,8,8
