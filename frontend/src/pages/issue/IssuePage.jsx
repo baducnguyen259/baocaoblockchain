@@ -14,6 +14,7 @@ import { issueDocument, issueDocuments, stageDocuments, studentKey } from "../..
 import { CsvIssuance } from "./CsvIssuance.jsx";
 import { copyVerificationLink, IssuedSet } from "./IssuedSet.jsx";
 import { studentFields } from "./studentFields.js";
+import { calculateScores, componentKeys } from "../../utils/courseScores.js";
 
 const numericExtraFields = [
   { name: "totalCreditsEarned", label: "Tổng tín chỉ tích lũy (tùy chọn)", placeholder: "120", type: "number", min: 0, max: 9999, step: 1 }
@@ -22,8 +23,8 @@ const numericExtraFields = [
 const courseFields = [
   { name: "code", label: "Mã học phần", placeholder: "BC101", maxLength: 24 },
   { name: "title", label: "Tên học phần", placeholder: "Tên học phần", maxLength: 100 },
-  { name: "credits", label: "Số tín chỉ", placeholder: "3", type: "number", min: 1, max: 30, step: 1 },
-  { name: "score", label: "Điểm trên thang 10", placeholder: "8.5", type: "number", min: 0, max: 10, step: 0.01 }
+  { name: "credits", label: "Số tín chỉ", placeholder: "2–4", type: "number", min: 2, max: 4, step: 1 },
+  { name: "score", label: "Tổng kết / 10", placeholder: "—", type: "number", min: 0, max: 10, step: 0.01 }
 ];
 
 function courseRow(id, course, focus = false) {
@@ -33,6 +34,7 @@ function courseRow(id, course, focus = false) {
     code: course?.code ?? "",
     title: course?.title ?? "",
     credits: course ? String(course.credits) : "",
+    original: Boolean(course),
     score: course?.scoreHundredths == null ? "" : String(course.scoreHundredths / 100),
     ungraded: course?.scoreHundredths === null,
     details: Object.fromEntries(Object.keys(COURSE_DETAILS).filter((key) => course?.[key] !== undefined)
@@ -109,7 +111,19 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
   }
 
   function updateCourse(id, name, value) {
-    editTerm({ rows: rows.map((row) => row.id === id ? { ...row, [name]: value } : row) });
+    editTerm({ rows: rows.map(row => {
+      if (row.id !== id) return row;
+      if (name === "code" || name === "title" || name === "score") return { ...row, [name]: value };
+      const credits = name === "credits" ? value : row.credits;
+      const details = { ...row.details };
+      if (name !== "credits") details[name] = value === "" ? undefined : Number(value);
+      const keys = componentKeys(Number(credits));
+      for (const key of ["regular1", "regular2", "regular3", "regular4"]) {
+        if (!keys.includes(key)) delete details[key];
+      }
+      const { regularAverage, score } = calculateScores(Number(credits), details);
+      return { ...row, credits, details: { ...details, regularAverage }, score, original: false, ungraded: false };
+    }) });
   }
 
   function closeCorrection() {
@@ -420,7 +434,7 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
                   disabled={issuing || rows.length >= MAX_COURSES}><Plus/>Thêm học phần</button>
               </div>
               <div className="course-grid mb-[7px] text-[.84rem] font-semibold text-muted max-[621px]:hidden" aria-hidden="true">
-                <span>Mã học phần</span><span>Tên học phần</span><span>Tín chỉ</span><span>Điểm / 10</span><span />
+                <span>Mã học phần</span><span>Tên học phần</span><span>Tín chỉ</span><span>Tổng kết</span><span />
               </div>
               <div className="grid gap-y-2">
                 {rows.map((row) => (
@@ -428,7 +442,9 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
                     {courseFields.map(({ name, label, ...input }) => (
                       <label key={name}>
                         <span className="sr-only max-[621px]:not-sr-only max-[621px]:mb-[3px] max-[621px]:block max-[621px]:text-[.83rem] max-[621px]:text-muted">{label}</span>
-                        <input name={name} {...input} required={name !== "score" || !row.ungraded} value={row[name]} readOnly={issuing}
+                        <input name={name} {...input} required={name !== "score" || !row.ungraded} value={row[name]}
+                          readOnly={issuing || (name === "score" && !(row.original && !componentKeys(Number(row.credits)).length))}
+                          {...(name === "credits" && row.original ? { min: 1, max: 30 } : {})}
                           autoFocus={row.focus && name === "code"}
                           onChange={(event) => updateCourse(row.id, name, event.target.value)} />
                       </label>
@@ -436,6 +452,22 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
                     <button type="button" className="button icon max-[621px]:self-end" aria-label="Xóa học phần" title="Xóa học phần"
                       disabled={issuing || rows.length === 1}
                       onClick={() => editTerm({ rows: rows.filter(({ id }) => id !== row.id) })}>×</button>
+                    {componentKeys(Number(row.credits)).length > 0 && (
+                      <div className="col-span-full my-2 grid gap-2 rounded-lg bg-soft p-3 text-sm">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                          {[...componentKeys(Number(row.credits)), "finalExam"].map((key, index) => (
+                            <label key={key}>{key === "finalExam" ? "Cuối kỳ" : `Thành phần ${index + 1}`}
+                              <input type="number" name={key} min="0" max="10" step="0.01" placeholder="0–10"
+                                required={!row.original} readOnly={issuing} value={row.details[key] ?? ""}
+                                onChange={event => updateCourse(row.id, key, event.target.value)} />
+                            </label>
+                          ))}
+                        </div>
+                        <p className="text-muted" aria-live="polite">
+                          TB thành phần (làm tròn lên 1 chữ số) {row.details.regularAverage ?? "—"} × 30% + cuối kỳ {row.details.finalExam ?? "—"} × 70% = <strong>{row.score === "" ? "—" : row.score}</strong>
+                        </p>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
