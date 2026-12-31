@@ -1,0 +1,3625 @@
+{
+  "info": {
+    "name": "Blockchain | Bảng điểm Trường Đại học Điện lực",
+    "description": "Đọc docs/API.md trước khi thử. Đặt baseUrl theo OFFICE_ORIGIN, không có dấu / cuối. Demo Hardhat dùng http://127.0.0.1:5173. Đặt biến trong môi trường cục bộ, không chia sẻ mật khẩu hoặc dữ liệu cá nhân. Bật cookie jar và gửi từng yêu cầu riêng lẻ. Không chạy cả bộ vì có thao tác ghi dữ liệu, gỡ khoa, đăng xuất và thu hồi liên kết. Các phản hồi mẫu đã rút gọn.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080",
+      "type": "string"
+    },
+    {
+      "key": "staffUser",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "staffPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "wallet",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "signature",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "teacherUser",
+      "value": "gv_test",
+      "type": "string"
+    },
+    {
+      "key": "teacherPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "faculty",
+      "value": "CNTT",
+      "type": "string"
+    },
+    {
+      "key": "previousFaculty",
+      "value": "CNTT",
+      "type": "string"
+    },
+    {
+      "key": "studentUser",
+      "value": "sv_test",
+      "type": "string"
+    },
+    {
+      "key": "studentPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fileJson",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "previous",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fingerprint",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "before",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cursor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "digest",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "code",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "secret",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Phiên cán bộ",
+      "item": [
+        {
+          "name": "1. Đăng nhập",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "login"
+              ]
+            },
+            "description": "Công khai. Nhập tài khoản cán bộ hoặc giảng viên. Cookie có hạn 8 giờ. Khi chưa liên kết ví hoặc chờ cấp quyền trên Sepolia, kết quả có thêm `pending: true`.\n\n401 sai thông tin, 429 vượt số lần thử.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{staffUser}}\",\n  \"password\": \"{{staffPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"staffUser\",\"staffPassword\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "login"
+                  ]
+                },
+                "description": "Công khai. Nhập tài khoản cán bộ hoặc giảng viên. Cookie có hạn 8 giờ. Khi chưa liên kết ví hoặc chờ cấp quyền trên Sepolia, kết quả có thêm `pending: true`.\n\n401 sai thông tin, 429 vượt số lần thử.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{staffUser}}\",\n  \"password\": \"{{staffPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"username\": \"phongdaotao\",\n  \"wallet\": \"0x…\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "2. Kiểm tra phiên",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/session",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "session"
+              ]
+            },
+            "description": "Cán bộ đã đăng nhập, kể cả khi đang chờ quyền. Kiểm tra trường `pending` trước khi phát hành.\n\n401 nếu thiếu phiên."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/session",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "session"
+                  ]
+                },
+                "description": "Cán bộ đã đăng nhập, kể cả khi đang chờ quyền. Kiểm tra trường `pending` trước khi phát hành.\n\n401 nếu thiếu phiên."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"username\": \"gv_test\",\n  \"wallet\": null,\n  \"pending\": true\n}"
+            }
+          ]
+        },
+        {
+          "name": "3. Lấy thông điệp liên kết ví",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/wallet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "wallet"
+              ]
+            },
+            "description": "Chỉ Sepolia, giảng viên chưa có ví. Nhập địa chỉ ví cá nhân. Ký nguyên văn trường message bằng ví đó, giữ nguyên xuống dòng và cookie.\n\n400 ví rỗng, sai hoặc của quản trị viên. 409 đã liên kết.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet\": \"{{wallet}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"wallet\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/wallet",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "wallet"
+                  ]
+                },
+                "description": "Chỉ Sepolia, giảng viên chưa có ví. Nhập địa chỉ ví cá nhân. Ký nguyên văn trường message bằng ví đó, giữ nguyên xuống dòng và cookie.\n\n400 ví rỗng, sai hoặc của quản trị viên. 409 đã liên kết.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"wallet\": \"{{wallet}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"message\": \"Liên kết ví giảng viên trên Sepolia…\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "4. Xác nhận chữ ký ví",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/wallet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "wallet"
+              ]
+            },
+            "description": "Cùng phiên ở bước trước. Chỉ gửi chữ ký thông điệp, không gửi khóa riêng. Phòng đào tạo còn phải cấp quyền trên hợp đồng.\n\n400 chữ ký sai, 409 ví đã dùng.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet\": \"{{wallet}}\",\n  \"signature\": \"{{signature}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"wallet\",\"signature\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/wallet",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "wallet"
+                  ]
+                },
+                "description": "Cùng phiên ở bước trước. Chỉ gửi chữ ký thông điệp, không gửi khóa riêng. Phòng đào tạo còn phải cấp quyền trên hợp đồng.\n\n400 chữ ký sai, 409 ví đã dùng.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"wallet\": \"{{wallet}}\",\n  \"signature\": \"{{signature}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"username\": \"gv_test\",\n  \"wallet\": \"0x…\",\n  \"pending\": true\n}"
+            }
+          ]
+        },
+        {
+          "name": "5. Đăng xuất cán bộ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "logout"
+              ]
+            },
+            "description": "Xóa phiên cán bộ và cookie, kể cả khi phiên đã hết hạn.\n\n403 sai Origin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/logout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "logout"
+                  ]
+                },
+                "description": "Xóa phiên cán bộ và cookie, kể cả khi phiên đã hết hạn.\n\n403 sai Origin.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "null"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Giảng viên",
+      "item": [
+        {
+          "name": "6. Xem giảng viên và khoa",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/registrars",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "registrars"
+              ]
+            },
+            "description": "Phòng đào tạo. Lấy tên khoa từ danh sách trả về để dùng cho các yêu cầu sau.\n\n403 nếu không phải quản trị viên."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/registrars",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "registrars"
+                  ]
+                },
+                "description": "Phòng đào tạo. Lấy tên khoa từ danh sách trả về để dùng cho các yêu cầu sau.\n\n403 nếu không phải quản trị viên."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"users\": [\n    {\n      \"username\": \"gv_test\",\n      \"wallet\": null,\n      \"faculty\": \"CNTT\"\n    }\n  ],\n  \"faculties\": [\n    \"CNTT\"\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "7. Tạo giảng viên",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/registrars",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "registrars"
+              ]
+            },
+            "description": "Phòng đào tạo. Tên 3–64 ký tự chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang. Mật khẩu 8–256 ký tự. Sepolia không nhận ví ở bước này.\n\n400 khoa chưa có trong hồ sơ sinh viên, 409 trùng tên.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{teacherUser}}\",\n  \"password\": \"{{teacherPassword}}\",\n  \"faculty\": \"{{faculty}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"teacherUser\",\"teacherPassword\",\"faculty\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 201",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/registrars",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "registrars"
+                  ]
+                },
+                "description": "Phòng đào tạo. Tên 3–64 ký tự chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang. Mật khẩu 8–256 ký tự. Sepolia không nhận ví ở bước này.\n\n400 khoa chưa có trong hồ sơ sinh viên, 409 trùng tên.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{teacherUser}}\",\n  \"password\": \"{{teacherPassword}}\",\n  \"faculty\": \"{{faculty}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"username\": \"gv_test\",\n  \"wallet\": null,\n  \"faculty\": \"CNTT\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "8. Gán hoặc đổi khoa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/registrars/faculty",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "registrars",
+                "faculty"
+              ]
+            },
+            "description": "Phòng đào tạo. Khoa mới phải có trong danh sách khoa hiện tại.\n\n400 khoa sai, 409 không cập nhật được tài khoản.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{teacherUser}}\",\n  \"faculty\": \"{{faculty}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"teacherUser\",\"faculty\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/registrars/faculty",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "registrars",
+                    "faculty"
+                  ]
+                },
+                "description": "Phòng đào tạo. Khoa mới phải có trong danh sách khoa hiện tại.\n\n400 khoa sai, 409 không cập nhật được tài khoản.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{teacherUser}}\",\n  \"faculty\": \"{{faculty}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "null"
+            }
+          ]
+        },
+        {
+          "name": "9. Gỡ khoa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/registrars/faculty",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "registrars",
+                "faculty"
+              ]
+            },
+            "description": "Phòng đào tạo. Chỉ gửi sau khi xác nhận đúng giảng viên và khoa cũ. Thao tác này làm mất quyền xem sinh viên theo khoa.\n\n400 thiếu khoa cũ, 409 khoa đã thay đổi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{teacherUser}}\",\n  \"faculty\": null,\n  \"previousFaculty\": \"{{previousFaculty}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"teacherUser\",\"previousFaculty\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/registrars/faculty",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "registrars",
+                    "faculty"
+                  ]
+                },
+                "description": "Phòng đào tạo. Chỉ gửi sau khi xác nhận đúng giảng viên và khoa cũ. Thao tác này làm mất quyền xem sinh viên theo khoa.\n\n400 thiếu khoa cũ, 409 khoa đã thay đổi.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{teacherUser}}\",\n  \"faculty\": null,\n  \"previousFaculty\": \"{{previousFaculty}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "null"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sinh viên",
+      "item": [
+        {
+          "name": "10. Tạo hoặc cập nhật hồ sơ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/campus/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "campus",
+                "profile"
+              ]
+            },
+            "description": "Phòng đào tạo. Khóa là trường và mã sinh viên (tối đa 32 ký tự). Bắt buộc có họ tên và chương trình. Các trường văn bản khác tối đa 100 ký tự. Gửi đủ thông tin vì bỏ qua lớp, khoa, khóa sẽ làm trống chúng. Mật khẩu tài khoản mới dài 8–128 ký tự. Có thể bỏ username và password nếu chỉ tạo hồ sơ, hoặc gửi disable bằng true để tắt tài khoản.\n\n400 hồ sơ hoặc tài khoản sai, 409 trùng tên đăng nhập.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"institution\": \"Trường Đại học Điện lực\",\n  \"studentId\": \"TEST001\",\n  \"studentName\": \"Sinh viên kiểm thử\",\n  \"program\": \"Công nghệ thông tin\",\n  \"className\": \"TEST\",\n  \"faculty\": \"{{faculty}}\",\n  \"cohort\": \"2023-2028\",\n  \"username\": \"{{studentUser}}\",\n  \"password\": \"{{studentPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"faculty\",\"studentUser\",\"studentPassword\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/campus/profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "campus",
+                    "profile"
+                  ]
+                },
+                "description": "Phòng đào tạo. Khóa là trường và mã sinh viên (tối đa 32 ký tự). Bắt buộc có họ tên và chương trình. Các trường văn bản khác tối đa 100 ký tự. Gửi đủ thông tin vì bỏ qua lớp, khoa, khóa sẽ làm trống chúng. Mật khẩu tài khoản mới dài 8–128 ký tự. Có thể bỏ username và password nếu chỉ tạo hồ sơ, hoặc gửi disable bằng true để tắt tài khoản.\n\n400 hồ sơ hoặc tài khoản sai, 409 trùng tên đăng nhập.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"institution\": \"Trường Đại học Điện lực\",\n  \"studentId\": \"TEST001\",\n  \"studentName\": \"Sinh viên kiểm thử\",\n  \"program\": \"Công nghệ thông tin\",\n  \"className\": \"TEST\",\n  \"faculty\": \"{{faculty}}\",\n  \"cohort\": \"2023-2028\",\n  \"username\": \"{{studentUser}}\",\n  \"password\": \"{{studentPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "null"
+            }
+          ]
+        },
+        {
+          "name": "11. Xem danh sách sinh viên",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/campus/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "campus",
+                "students"
+              ]
+            },
+            "description": "Người có quyền phát hành. Phòng đào tạo xem toàn bộ, giảng viên chỉ thấy sinh viên thuộc khoa được giao. files chứa các phần tử file và edit của bảng điểm đã xác nhận.\n\n403 thiếu quyền, 200 với [] nếu chưa được gán khoa."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/campus/students",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "campus",
+                    "students"
+                  ]
+                },
+                "description": "Người có quyền phát hành. Phòng đào tạo xem toàn bộ, giảng viên chỉ thấy sinh viên thuộc khoa được giao. files chứa các phần tử file và edit của bảng điểm đã xác nhận.\n\n403 thiếu quyền, 200 với [] nếu chưa được gán khoa."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "[\n  {\n    \"institution\": \"Trường Đại học Điện lực\",\n    \"studentId\": \"TEST001\",\n    \"studentName\": \"Sinh viên kiểm thử\",\n    \"program\": \"Công nghệ thông tin\",\n    \"files\": []\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "12. Đăng nhập sinh viên",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/campus/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "campus",
+                "login"
+              ]
+            },
+            "description": "Công khai. Dùng tài khoản sinh viên. Trường wallet trả về ở đây là ID nội bộ của hồ sơ. Phiên sinh viên độc lập với phiên cán bộ.\n\n401 sai thông tin, 429 quá nhiều lần thử.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{studentUser}}\",\n  \"password\": \"{{studentPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"studentUser\",\"studentPassword\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/campus/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "campus",
+                    "login"
+                  ]
+                },
+                "description": "Công khai. Dùng tài khoản sinh viên. Trường wallet trả về ở đây là ID nội bộ của hồ sơ. Phiên sinh viên độc lập với phiên cán bộ.\n\n401 sai thông tin, 429 quá nhiều lần thử.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{studentUser}}\",\n  \"password\": \"{{studentPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"username\": \"sv_test\",\n  \"wallet\": \"…\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "13. Xem hồ sơ cá nhân",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/campus/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "campus",
+                "me"
+              ]
+            },
+            "description": "Dùng cookie sinh viên. Trả về hồ sơ và bảng điểm đã xác nhận của chính sinh viên.\n\n200 với null khi thiếu phiên, hết hạn hoặc mật khẩu đã thay đổi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/campus/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "campus",
+                    "me"
+                  ]
+                },
+                "description": "Dùng cookie sinh viên. Trả về hồ sơ và bảng điểm đã xác nhận của chính sinh viên.\n\n200 với null khi thiếu phiên, hết hạn hoặc mật khẩu đã thay đổi."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"studentId\": \"TEST001\",\n  \"username\": \"sv_test\",\n  \"files\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "14. Đăng xuất sinh viên",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/campus/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "campus",
+                "logout"
+              ]
+            },
+            "description": "Xóa phiên và cookie sinh viên, giữ nguyên phiên cán bộ.\n\n403 sai Origin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/campus/logout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "campus",
+                    "logout"
+                  ]
+                },
+                "description": "Xóa phiên và cookie sinh viên, giữ nguyên phiên cán bộ.\n\n403 sai Origin.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "null"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Hồ sơ và đính chính",
+      "item": [
+        {
+          "name": "15. Lưu bản chờ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "documents"
+              ]
+            },
+            "description": "Chỉ Sepolia, cần quyền phát hành. Thân là mảng tệp, tối đa 16 MiB. Giảng viên phải khớp trường, mã sinh viên, họ tên, chương trình và khoa. Thao tác chỉ lưu bản chờ vào PostgreSQL.\n\n400 tệp trùng, sai mã hoặc sai sổ, 403 ngoài khoa.",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {{fileJson}}\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"fileJson\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/documents",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "documents"
+                  ]
+                },
+                "description": "Chỉ Sepolia, cần quyền phát hành. Thân là mảng tệp, tối đa 16 MiB. Giảng viên phải khớp trường, mã sinh viên, họ tên, chương trình và khoa. Thao tác chỉ lưu bản chờ vào PostgreSQL.\n\n400 tệp trùng, sai mã hoặc sai sổ, 403 ngoài khoa.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "[\n  {{fileJson}}\n]",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "null"
+            }
+          ]
+        },
+        {
+          "name": "16. Kiểm tra trước phát hành",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/campus/prepare",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "campus",
+                "prepare"
+              ]
+            },
+            "description": "Người có quyền phát hành. Kiểm tra tệp và phạm vi khoa, tối đa 16 MiB. Không gửi giao dịch.\n\n400 tệp sai, 403 ngoài khoa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"files\": [\n    {{fileJson}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"fileJson\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/campus/prepare",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "campus",
+                    "prepare"
+                  ]
+                },
+                "description": "Người có quyền phát hành. Kiểm tra tệp và phạm vi khoa, tối đa 16 MiB. Không gửi giao dịch.\n\n400 tệp sai, 403 ngoài khoa.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"files\": [\n    {{fileJson}}\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "null"
+            }
+          ]
+        },
+        {
+          "name": "17. Chuẩn bị đính chính",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/campus/prepare",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "campus",
+                "prepare"
+              ]
+            },
+            "description": "Ví phát hành bản gốc. Gửi đúng một tệp mới chưa phát hành, mã cũ và lý do 1–500 ký tự. Ghi nhận yêu cầu đính chính trước khi ký giao dịch.\n\n400 thiếu lý do, 409 sai ví, bản gốc hết hiệu lực hoặc đã có bản mới.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"files\": [\n    {{fileJson}}\n  ],\n  \"previous\": \"{{previous}}\",\n  \"reason\": \"Điều chỉnh điểm theo biên bản kiểm thử\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"fileJson\",\"previous\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/campus/prepare",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "campus",
+                    "prepare"
+                  ]
+                },
+                "description": "Ví phát hành bản gốc. Gửi đúng một tệp mới chưa phát hành, mã cũ và lý do 1–500 ký tự. Ghi nhận yêu cầu đính chính trước khi ký giao dịch.\n\n400 thiếu lý do, 409 sai ví, bản gốc hết hiệu lực hoặc đã có bản mới.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"files\": [\n    {{fileJson}}\n  ],\n  \"previous\": \"{{previous}}\",\n  \"reason\": \"Điều chỉnh điểm theo biên bản kiểm thử\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "null"
+            }
+          ]
+        },
+        {
+          "name": "18. Đối soát sau khi ký",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/confirm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "confirm"
+              ]
+            },
+            "description": "Chỉ Sepolia, cần quyền phát hành. Tối đa 1 MiB. confirmed đếm mã khớp ví hiện tại trên chuỗi, kể cả mã đã xác nhận trước đó.\n\n400 danh sách sai. Giá trị 0 có thể do chưa phát hành hoặc khác ví.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fingerprints\": [\n    \"{{fingerprint}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"fingerprint\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/confirm",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "confirm"
+                  ]
+                },
+                "description": "Chỉ Sepolia, cần quyền phát hành. Tối đa 1 MiB. confirmed đếm mã khớp ví hiện tại trên chuỗi, kể cả mã đã xác nhận trước đó.\n\n400 danh sách sai. Giá trị 0 có thể do chưa phát hành hoặc khác ví.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fingerprints\": [\n    \"{{fingerprint}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"confirmed\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "19. Liệt kê hồ sơ",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "documents"
+              ]
+            },
+            "description": "Chỉ Sepolia, cần quyền phát hành. Tối đa 50 bản ghi trong phạm vi được xem. Khi hasMore là true, lấy createdAt và fingerprint của hàng cuối cho trang sau.\n\n401 thiếu phiên, 403 chưa có quyền."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/documents",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "documents"
+                  ]
+                },
+                "description": "Chỉ Sepolia, cần quyền phát hành. Tối đa 50 bản ghi trong phạm vi được xem. Khi hasMore là true, lấy createdAt và fingerprint của hàng cuối cho trang sau.\n\n401 thiếu phiên, 403 chưa có quyền."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"rows\": [\n    {\n      \"fingerprint\": \"0x…\",\n      \"wallet\": \"0x…\",\n      \"createdBy\": \"gv_test\",\n      \"studentId\": \"TEST001\",\n      \"studentName\": \"Sinh viên kiểm thử\",\n      \"term\": \"HK1\",\n      \"createdAt\": \"2026-01-10T08:00:00Z\",\n      \"confirmedAt\": null\n    }\n  ],\n  \"hasMore\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "20. Lấy trang tiếp theo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/documents?before={{before}}&cursor={{cursor}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "documents"
+              ],
+              "query": [
+                {
+                  "key": "before",
+                  "value": "{{before}}"
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}"
+                }
+              ]
+            },
+            "description": "Chỉ Sepolia, cùng quyền như trang đầu. Mã hóa giá trị before trong URL, đặc biệt dấu cộng của múi giờ.\n\n400 thiếu một trong hai tham số, sai thời gian hoặc sai mã."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"before\",\"cursor\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/documents?before={{before}}&cursor={{cursor}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "documents"
+                  ],
+                  "query": [
+                    {
+                      "key": "before",
+                      "value": "{{before}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    }
+                  ]
+                },
+                "description": "Chỉ Sepolia, cùng quyền như trang đầu. Mã hóa giá trị before trong URL, đặc biệt dấu cộng của múi giờ.\n\n400 thiếu một trong hai tham số, sai thời gian hoặc sai mã."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"rows\": [],\n  \"hasMore\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "21. Tải bảng điểm JSON",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/documents/{{fingerprint}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "documents",
+                "{{fingerprint}}"
+              ]
+            },
+            "description": "Chỉ Sepolia, cần quyền phát hành. Nhập mã của hồ sơ thuộc phạm vi được xem. Trả về nguyên tệp, có thể dùng cho biến fileJson.\n\n404 mã sai hoặc không có hồ sơ trong phạm vi."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"fingerprint\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/documents/{{fingerprint}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "documents",
+                    "{{fingerprint}}"
+                  ]
+                },
+                "description": "Chỉ Sepolia, cần quyền phát hành. Nhập mã của hồ sơ thuộc phạm vi được xem. Trả về nguyên tệp, có thể dùng cho biến fileJson.\n\n404 mã sai hoặc không có hồ sơ trong phạm vi."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"version\": 1,\n  \"registryId\": \"0x…\",\n  \"nonce\": \"0x…\",\n  \"transcript\": {\n    \"studentId\": \"TEST001\",\n    \"courses\": []\n  },\n  \"fingerprint\": \"0x…\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "22. Tra cứu bản thay thế",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/campus/corrections?previous={{previous}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "campus",
+                "corrections"
+              ],
+              "query": [
+                {
+                  "key": "previous",
+                  "value": "{{previous}}"
+                }
+              ]
+            },
+            "description": "Công khai với mã cũ đã thu hồi. Khi bản gốc chưa thu hồi, chỉ ví phát hành xem được liên kết. Cán bộ có thể bỏ tham số previous để lấy các liên kết được phép xem.\n\n200 với {} nếu không tìm thấy liên kết phù hợp."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"previous\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/campus/corrections?previous={{previous}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "campus",
+                    "corrections"
+                  ],
+                  "query": [
+                    {
+                      "key": "previous",
+                      "value": "{{previous}}"
+                    }
+                  ]
+                },
+                "description": "Công khai với mã cũ đã thu hồi. Khi bản gốc chưa thu hồi, chỉ ví phát hành xem được liên kết. Cán bộ có thể bỏ tham số previous để lấy các liên kết được phép xem.\n\n200 với {} nếu không tìm thấy liên kết phù hợp."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"0x…mã cũ\": \"0x…mã mới\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PDF",
+      "item": [
+        {
+          "name": "23. Tạo PDF có QR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/campus/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "campus",
+                "pdf"
+              ]
+            },
+            "description": "Công khai. Gửi trực tiếp một tệp đã phát hành còn hiệu lực thuộc đúng sổ, tối đa 300.000 byte. data là PDF dạng Base64. Máy chủ lưu mã SHA-256 của các byte PDF.\n\n400 tệp sai, 409 chưa cấp hoặc đã thu hồi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{fileJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"fileJson\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/campus/pdf",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "campus",
+                    "pdf"
+                  ]
+                },
+                "description": "Công khai. Gửi trực tiếp một tệp đã phát hành còn hiệu lực thuộc đúng sổ, tối đa 300.000 byte. data là PDF dạng Base64. Máy chủ lưu mã SHA-256 của các byte PDF.\n\n400 tệp sai, 409 chưa cấp hoặc đã thu hồi.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{fileJson}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"data\": \"JVBERi0…\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "24. Tra cứu mã PDF",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/campus/pdf-check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "campus",
+                "pdf-check"
+              ]
+            },
+            "description": "Công khai. Gửi SHA-256 chữ thường, không có tiền tố 0x, tính từ chính tệp PDF do API tạo. Chỉ tra liên kết tới bảng điểm, cần kiểm tra hiệu lực trên chuỗi riêng.\n\n200 với null khi PDF chưa được ghi nhận, kể cả bản in từ trình duyệt.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"digest\": \"{{digest}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"digest\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/campus/pdf-check",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "campus",
+                    "pdf-check"
+                  ]
+                },
+                "description": "Công khai. Gửi SHA-256 chữ thường, không có tiền tố 0x, tính từ chính tệp PDF do API tạo. Chỉ tra liên kết tới bảng điểm, cần kiểm tra hiệu lực trên chuỗi riêng.\n\n200 với null khi PDF chưa được ghi nhận, kể cả bản in từ trình duyệt.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"{{digest}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"fingerprint\": \"0x…\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Chia sẻ",
+      "item": [
+        {
+          "name": "25. Tạo liên kết",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transcript-sharing/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transcript-sharing",
+                "create"
+              ]
+            },
+            "description": "Công khai. Dùng tệp kiểm thử vì bất cứ ai có code đều đọc được nội dung. days nhận 1, 3, 7 hoặc 30, mặc định 7. Có thể gửi tệp trực tiếp. Giữ secret riêng để quản lý. expiresAt tính bằng mili giây Unix.\n\n400 sai tệp hoặc số ngày. Không kiểm tra trạng thái trên chuỗi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file\": {{fileJson}},\n  \"days\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"fileJson\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });",
+                  "pm.test(\"Có thông tin quản lý\", () => pm.expect(pm.response.json()).to.include.keys(\"code\", \"secret\", \"expiresAt\"));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 201",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/transcript-sharing/create",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "transcript-sharing",
+                    "create"
+                  ]
+                },
+                "description": "Công khai. Dùng tệp kiểm thử vì bất cứ ai có code đều đọc được nội dung. days nhận 1, 3, 7 hoặc 30, mặc định 7. Có thể gửi tệp trực tiếp. Giữ secret riêng để quản lý. expiresAt tính bằng mili giây Unix.\n\n400 sai tệp hoặc số ngày. Không kiểm tra trạng thái trên chuỗi.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"file\": {{fileJson}},\n  \"days\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"code\": \"bd1_…\",\n  \"secret\": \"…\",\n  \"expiresAt\": 1800000000000,\n  \"views\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "26. Đọc bảng điểm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transcript-sharing/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transcript-sharing",
+                "read"
+              ]
+            },
+            "description": "Người có code còn hạn. Mỗi lần đọc thành công tăng views thêm một. Trả về nguyên tệp bảng điểm.\n\n400 sai định dạng, 404 không tồn tại, hết hạn hoặc đã thu hồi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"code\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/transcript-sharing/read",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "transcript-sharing",
+                    "read"
+                  ]
+                },
+                "description": "Người có code còn hạn. Mỗi lần đọc thành công tăng views thêm một. Trả về nguyên tệp bảng điểm.\n\n400 sai định dạng, 404 không tồn tại, hết hạn hoặc đã thu hồi.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"{{code}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"version\": 1,\n  \"registryId\": \"0x…\",\n  \"nonce\": \"0x…\",\n  \"transcript\": {\n    \"studentId\": \"TEST001\"\n  },\n  \"fingerprint\": \"0x…\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "27. Kiểm tra lượt xem",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transcript-sharing/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transcript-sharing",
+                "status"
+              ]
+            },
+            "description": "Cần code và secret từ cùng một lần tạo. Thao tác này không tăng lượt xem.\n\n403 secret sai, 404 không tìm thấy mã.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{code}}\",\n  \"secret\": \"{{secret}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"code\",\"secret\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/transcript-sharing/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "transcript-sharing",
+                    "status"
+                  ]
+                },
+                "description": "Cần code và secret từ cùng một lần tạo. Thao tác này không tăng lượt xem.\n\n403 secret sai, 404 không tìm thấy mã.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"{{code}}\",\n  \"secret\": \"{{secret}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"views\": 1,\n  \"expiresAt\": 1800000000000,\n  \"revoked\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "28. Thu hồi liên kết",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transcript-sharing/revoke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transcript-sharing",
+                "revoke"
+              ]
+            },
+            "description": "Cần code và secret. Xóa nội dung chia sẻ, người nhận không thể đọc tiếp. Bảng điểm trên chuỗi vẫn giữ nguyên trạng thái.\n\n403 secret sai, 404 không tìm thấy mã.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{code}}\",\n  \"secret\": \"{{secret}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"code\",\"secret\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });",
+                  "pm.test(\"Đã thu hồi\", () => pm.expect(pm.response.json().revoked).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/transcript-sharing/revoke",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "transcript-sharing",
+                    "revoke"
+                  ]
+                },
+                "description": "Cần code và secret. Xóa nội dung chia sẻ, người nhận không thể đọc tiếp. Bảng điểm trên chuỗi vẫn giữ nguyên trạng thái.\n\n403 secret sai, 404 không tìm thấy mã.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"{{code}}\",\n  \"secret\": \"{{secret}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"views\": 1,\n  \"expiresAt\": 1800000000000,\n  \"revoked\": true\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sepolia",
+      "item": [
+        {
+          "name": "29. Đọc chain ID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sepolia-rpc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sepolia-rpc"
+              ]
+            },
+            "description": "Chỉ Sepolia, công khai. JSON-RPC 2.0, một lệnh hoặc lô 1–100 lệnh, tối đa 256 KiB. Kiểm tra cả trường error khi HTTP 200.\n\n403 phương thức hoặc tham số bị chặn, 405 sai HTTP method, 502 RPC không phản hồi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_chainId\",\n  \"params\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });",
+                  "pm.test(\"Đúng mạng\", () => pm.expect(pm.response.json().result).to.eql(\"0xaa36a7\"));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/sepolia-rpc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "sepolia-rpc"
+                  ]
+                },
+                "description": "Chỉ Sepolia, công khai. JSON-RPC 2.0, một lệnh hoặc lô 1–100 lệnh, tối đa 256 KiB. Kiểm tra cả trường error khi HTTP 200.\n\n403 phương thức hoặc tham số bị chặn, 405 sai HTTP method, 502 RPC không phản hồi.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_chainId\",\n  \"params\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"result\": \"0xaa36a7\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Demo Hardhat",
+      "item": [
+        {
+          "name": "30. Đọc cấu hình demo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/demo.json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "demo.json"
+              ]
+            },
+            "description": "Công khai. Lấy chainId, địa chỉ hợp đồng, registryId, ABI và tài khoản demo.\n\nNếu nhận HTML, kiểm tra lại cổng demo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/demo.json",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "demo.json"
+                  ]
+                },
+                "description": "Công khai. Lấy chainId, địa chỉ hợp đồng, registryId, ABI và tài khoản demo.\n\nNếu nhận HTML, kiểm tra lại cổng demo."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"chainId\": 31337,\n  \"address\": \"0x…\",\n  \"registryId\": \"0x…\",\n  \"accounts\": [\n    {\n      \"address\": \"0x…\",\n      \"label\": \"Phòng đào tạo\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "31. Đọc chain ID demo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/rpc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rpc"
+              ]
+            },
+            "description": "Công khai cho các lệnh đọc được phép, tối đa 1 MiB. Riêng eth_sendTransaction cần Origin và địa chỉ from viết thường khớp ví phiên cán bộ.\n\n403 phương thức hoặc ví không được phép, 503 lỗi dịch vụ.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_chainId\",\n  \"params\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });",
+                  "pm.test(\"Đúng mạng\", () => pm.expect(pm.response.json().result).to.eql(\"0x7a69\"));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rpc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rpc"
+                  ]
+                },
+                "description": "Công khai cho các lệnh đọc được phép, tối đa 1 MiB. Riêng eth_sendTransaction cần Origin và địa chỉ from viết thường khớp ví phiên cán bộ.\n\n403 phương thức hoặc ví không được phép, 503 lỗi dịch vụ.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"eth_chainId\",\n  \"params\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"result\": \"0x7a69\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "32. Lưu tệp đã cấp",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/demo-documents/{{fingerprint}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "demo-documents",
+                "{{fingerprint}}"
+              ]
+            },
+            "description": "Cần đăng nhập demo bằng ví đã phát hành và còn quyền. Gửi nguyên tệp tối đa 256 KiB, mã trên đường dẫn phải khớp nội dung.\n\n400 sai tệp, 403 không có quyền, 404 mã sai dạng.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{fileJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"fingerprint\",\"fileJson\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 204",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/demo-documents/{{fingerprint}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "demo-documents",
+                    "{{fingerprint}}"
+                  ]
+                },
+                "description": "Cần đăng nhập demo bằng ví đã phát hành và còn quyền. Gửi nguyên tệp tối đa 256 KiB, mã trên đường dẫn phải khớp nội dung.\n\n400 sai tệp, 403 không có quyền, 404 mã sai dạng.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{fileJson}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "33. Đọc tệp đã cấp",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/demo-documents/{{fingerprint}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "demo-documents",
+                "{{fingerprint}}"
+              ]
+            },
+            "description": "Cần quyền phát hành demo. Phòng đào tạo xem toàn bộ, giảng viên xem theo khoa.\n\n403 thiếu quyền hoặc chưa cấp, 404 thiếu tệp hoặc ngoài khoa."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"fingerprint\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/demo-documents/{{fingerprint}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "demo-documents",
+                    "{{fingerprint}}"
+                  ]
+                },
+                "description": "Cần quyền phát hành demo. Phòng đào tạo xem toàn bộ, giảng viên xem theo khoa.\n\n403 thiếu quyền hoặc chưa cấp, 404 thiếu tệp hoặc ngoài khoa."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"version\": 1,\n  \"registryId\": \"0x…\",\n  \"nonce\": \"0x…\",\n  \"transcript\": {\n    \"studentId\": \"TEST001\"\n  },\n  \"fingerprint\": \"0x…\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
