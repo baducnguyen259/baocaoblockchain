@@ -128,7 +128,7 @@ export async function openOfficeStore(connectionString, registryId) {
         SELECT fingerprint, wallet, created_by AS "createdBy", file->'transcript'->>'studentId' AS "studentId",
           file->'transcript'->>'studentName' AS "studentName", file->'transcript'->>'term' AS term,
           created_at::text AS "createdAt", confirmed_at AS "confirmedAt", state, tx_hash AS "txHash",
-          checked_at AS "checkedAt", audit
+          checked_at AS "checkedAt", previous_fp AS previous, revoke_hash AS "revokeHash", audit
         FROM (
           SELECT DISTINCT ON (fingerprint) * FROM office_transcripts WHERE registry_id = $1
             AND ${studentScope("$4")}

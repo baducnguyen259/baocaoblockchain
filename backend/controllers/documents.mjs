@@ -40,11 +40,20 @@ export async function documents(request, response, { store, registry, registryId
     if (previous != null && (files.length !== 1 || !FINGERPRINT.test(previous) ||
         await registry.issuer(previous) !== staff.wallet)) throw fail(409,"Bản gốc không thuộc ví này.");
     if (staff.wallet !== await registry.administrator()) await campus.checkStudents(staff, files);
-    await store.stage(registryId, staff, files, registry, previous);
+    if (previous) {
+      const original = await registry.record(previous);
+      if (original.revokedAt || BigInt((await registry.record(files[0].fingerprint)).issuer) !== 0n) {
+        throw fail(409,"Bản gốc đã thu hồi hoặc mã mới đã phát hành.");
+      }
+      if (input.reason !== undefined && (typeof input.reason !== "string" || !input.reason.trim() || input.reason.length > 500)) {
+        throw fail(400,"Lý do đính chính cần từ 1 đến 500 ký tự.");
+      }
+    }
+    await store.stage(registryId, staff, files, registry, previous, previous ? input.reason?.trim() : undefined);
     return send(response, 200, null);
   }
   const scope = staff.wallet === await registry.administrator() ? null : await campus.facultyStudents(staff.faculty);
-  if (method === "POST" && ["/confirm","/transactions","/cancel"].includes(pathname)) {
+  if (method === "POST" && ["/confirm","/transactions","/cancel","/corrections/revoke"].includes(pathname)) {
     return reconcile(request,response,{store, registry, registryId},staff,pathname,scope);
   }
   // GET /office/documents dùng cả thời điểm tạo và mã xác thực để phân trang khi nhiều hồ sơ cùng thời điểm.

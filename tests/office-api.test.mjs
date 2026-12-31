@@ -82,6 +82,7 @@ test("Đính chính hai bước chỉ công khai liên kết cùng ví sau khi t
   assert.deepEqual(await links(staff), { [previous]:file.fingerprint });
   assert.equal((await prepare(createDocument(file.transcript, registryId))).status, 409);
   old.revokedAt = 3n;
+  next.issuedAt = 4n; // Bản sửa có thể được cấp sau khi bản cũ đã bị thu hồi.
   assert.deepEqual(await links(), { [previous]:file.fingerprint });
   next.issuer = "0x" + "66".repeat(20);
   assert.deepEqual(await links(), {});

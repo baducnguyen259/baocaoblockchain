@@ -39,6 +39,16 @@ export function officeRegistry(deployment, rpcUrl) {
       const { issuer } = await registry.records(fingerprint);
       return issuer === ZeroAddress ? null : issuer;
     },
+    // Chờ giao dịch thu hồi đang xử lý, cho phép ký lại nếu giao dịch cũ đã thất bại.
+    async revocationPending(hash, wallet, previous) {
+      await verifyRegistry();
+      const tx = await provider.getTransaction(hash);
+      if (!tx || tx.from !== wallet || tx.to?.toLowerCase() !== deployment.address.toLowerCase()) return false;
+      const call = registry.interface.parseTransaction({ data:tx.data });
+      if (call?.name !== "revoke" || call.args[0] !== previous) return false;
+      const receipt = await provider.getTransactionReceipt(hash);
+      return receipt?.status !== 0;
+    },
     // Chỉ đánh dấu thất bại nếu giao dịch thực sự từ ví này và gọi hàm cấp đúng mã.
     async failedTransaction(hash, wallet) {
       await verifyRegistry();

@@ -87,14 +87,13 @@ export function createCampus({ registry, store, registryId, origin, verification
     return [...people.values()];
   }
 
-  // Tìm bản sửa do cùng ví phát hành từ lúc cấp bản gốc đến khi thu hồi bản đó.
+  // Hỗ trợ cả bản sửa cũ cấp trước thu hồi và bản mới cấp sau thu hồi.
   async function issuedCorrection(previous, original, edits) {
     edits ??= await database().edits();
     for (const { fp, previous: source } of edits) {
       if (source !== previous) continue;
       const next = await registry.record(fp);
-      if (next.issuer === original.issuer && next.issuedAt >= original.issuedAt &&
-          (!original.revokedAt || next.issuedAt <= original.revokedAt)) return fp;
+      if (next.issuer === original.issuer && next.issuedAt >= original.issuedAt) return fp;
     }
   }
 

@@ -6,6 +6,7 @@ import pg from "pg";
 import { ZeroAddress } from "ethers";
 import { createDocument } from "#shared/transcript.js";
 import { createOfficeApi } from "../backend/routes/office.mjs";
+import { postgresCampus } from "../backend/repositories/campus.mjs";
 import { reconciliationStore } from "../backend/repositories/reconciliation.mjs";
 
 const registryId = "0x" + "11".repeat(32);
@@ -69,7 +70,7 @@ test("PostgreSQL bảo vệ học kỳ, ghi nhật ký, chỉ hủy bản chưa 
     await pool.query("SET search_path TO pg_temp");
     await pool.query(readFileSync(new URL("../database/schema.sql",import.meta.url),"utf8").replaceAll("CREATE TABLE","CREATE TEMP TABLE"));
     await pool.query("INSERT INTO office_staff(username,password_hash,wallet) VALUES('admin','test',$1)",[wallet]);
-    const store={...reconciliationStore(pool),session:()=>staff};
+    const store={...reconciliationStore(pool),campus:postgresCampus(pool,registryId),session:()=>staff};
     const issued=new Set();
     const registry={ administrator:()=>wallet,canIssue:()=>true,issuer:fp=>issued.has(fp)?wallet:null,
       record:fp=>({issuer:issued.has(fp)?wallet:ZeroAddress,revokedAt:0}), failedTransaction:()=>[] };
@@ -98,14 +99,34 @@ test("PostgreSQL bảo vệ học kỳ, ghi nhật ký, chỉ hủy bản chưa 
     const change={fingerprints:[retry.fingerprint]};
     assert.equal((await post(api,"/cancel",change)).status,200);
     assert.equal((await post(api,"/documents",{files:[retry],previous:first.fingerprint})).status,200);
+    await store.campus.addEdit(retry.fingerprint,first.fingerprint,"Sửa điểm","admin");
+    const step = () => post(api,"/corrections/revoke",change);
+    assert.equal((await step()).data.step,"revoke");
+    issued.add(retry.fingerprint);
+    assert.equal((await post(api,"/confirm",change)).data.confirmed,0);
+    assert.equal((await store.targets(registryId,wallet,change.fingerprints,null))[0].state,"revoking");
+    issued.delete(retry.fingerprint);
+    await post(api,"/corrections/revoke",{...change,revokeHash:txHash});
+    registry.revocationPending=()=>true;
+    assert.equal((await step()).data.step,"wait");
+    registry.revocationPending=()=>false;
+    assert.equal((await step()).data.step,"revoke");
+    registry.record=fp=>({issuer:issued.has(fp)?wallet:ZeroAddress,revokedAt:fp===first.fingerprint?123:0});
+    assert.equal((await step()).data.step,"issue");
+    assert.equal((await post(api,"/cancel",change)).status,409);
     await post(api,"/transactions",{...change,txHash});
     registry.failedTransaction=()=>[retry.fingerprint];
     assert.equal((await post(api,"/confirm",{all:true})).data.failed,1);
-    assert.equal((await post(api,"/cancel",change)).status,200);
-    // Bản đã hủy trong kho vẫn có thể được xác nhận muộn trên chuỗi.
+    assert.equal((await step()).data.step,"issue");
     issued.add(retry.fingerprint);
-    assert.equal((await post(api,"/documents",{files:[file("HK1 (2025-2026)")],previous:first.fingerprint})).status,409);
+    assert.equal((await step()).data.step,"confirm");
     assert.equal((await post(api,"/confirm",change)).data.confirmed,1);
+    const late=file("HK3");
+    await post(api,"/documents",[late]);
+    assert.equal((await post(api,"/cancel",{fingerprints:[late.fingerprint]})).status,200);
+    issued.add(late.fingerprint);
+    assert.equal((await post(api,"/documents",[file("HK3")])).status,409);
+    assert.equal((await post(api,"/confirm",{fingerprints:[late.fingerprint]})).data.confirmed,1);
     const other=file("HK2");
     await post(api,"/documents",[other]);
     issued.add(other.fingerprint);

@@ -65,3 +65,9 @@ ALTER TABLE office_transcripts ADD COLUMN IF NOT EXISTS audit jsonb NOT NULL DEF
 UPDATE office_transcripts SET state='confirmed' WHERE confirmed_at IS NOT NULL AND state<>'confirmed';
 CREATE INDEX IF NOT EXISTS office_transcripts_student
   ON office_transcripts(registry_id, (file->'transcript'->>'studentId'));
+
+-- Liên kết bản chờ với bản gốc để tiếp tục đính chính sau khi tải lại trang.
+ALTER TABLE office_transcripts ADD COLUMN IF NOT EXISTS previous_fp text;
+ALTER TABLE office_transcripts ADD COLUMN IF NOT EXISTS revoke_hash text;
+UPDATE office_transcripts t SET previous_fp=e.previous FROM campus_edits e
+  WHERE e.registry_id=t.registry_id AND e.fp=t.fingerprint AND t.previous_fp IS NULL;
