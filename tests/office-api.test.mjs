@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { Wallet } from "ethers";
 import { Readable } from "node:stream";
 import { test } from "node:test";
@@ -32,6 +33,31 @@ async function request(api, url, { data, cookie, requestOrigin = origin, host } 
   await api(stream, response);
   return { status: response.status, body: response.body, cookie: headers["Set-Cookie"] };
 }
+
+test("Đăng ký đúng mọi học kỳ trong PDF, từ chối tệp đổi nội dung và kỳ bị thu hồi", async () => {
+  const files = ["HK2","HK1"].map(term => createDocument({
+    institution:"Trường Đại học Điện lực", studentId:"SV1", studentName:"An", program:"CNTT", term,
+    courses:[{ code:"HP1", title:"Toán", credits:2, scoreHundredths:800 }]
+  }, registryId));
+  let revoked;
+  const api = createOfficeApi({ origin, registryId, campusPath:":memory:", store:{},
+    registry:{ record: fp => ({ issuer:wallet, revokedAt: fp === revoked ? 1 : 0 }) } });
+  // Tra mã đã đăng ký từ chính các byte người dùng tải về.
+  const check = bytes => request(api, "/campus/pdf-check", { data:{ digest:createHash("sha256").update(bytes).digest("hex") } });
+  for (const data of [files, [files[0]], files[0]]) {
+    const pdf = await request(api, "/campus/pdf", { data });
+    assert.equal(pdf.status, 200);
+    const bytes = Buffer.from(pdf.body.data, "base64");
+    assert.equal(bytes.subarray(0,4).toString(), "%PDF");
+    assert.deepEqual((await check(bytes)).body, data === files
+      ? { fingerprints:[files[1].fingerprint,files[0].fingerprint] } : { fingerprint:files[0].fingerprint });
+    bytes[0] = 0;
+    assert.equal((await check(bytes)).body, null);
+  }
+  revoked = files[1].fingerprint;
+  assert.equal((await request(api, "/campus/pdf", { data:files })).status, 409);
+  assert.equal((await request(api, "/campus/pdf", { data:[files[0],files[0]] })).status, 400);
+});
 
 test("Đính chính hai bước chỉ công khai liên kết cùng ví sau khi thu hồi bản cũ", async () => {
   const previous = "0x" + "55".repeat(32);

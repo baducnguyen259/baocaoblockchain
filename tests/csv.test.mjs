@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { parseTranscriptCsv } from "../frontend/src/utils/csv.js";
 import { createDocument, digestDocument, gradeSummary, parseDocument } from "#shared/transcript.js";
 import { academicTermKey, compareAcademicTerms } from "#shared/academicTerms.js";
-import { courseHeadings, summaryRows, summaryFields } from "../frontend/src/utils/transcriptLayout.js";
+import { courseHeadings, summaryRows, summaryFields } from "#shared/transcriptLayout.js";
 
 test("CSV tiếng Việt giữ nguyên điểm, mã lớp và tổng kết theo từng học kỳ", () => {
   const summary = summaryRows.map(pair => pair.flatMap(key =>

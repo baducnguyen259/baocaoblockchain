@@ -6,6 +6,8 @@ import { createSession, sessionToken } from "../middlewares/session.mjs";
 import { fail, send, readJson } from "../middlewares/http.mjs";
 import { OFFICE_USER, hashPassword } from "../services/password.mjs";
 import { validFiles } from "./documents.mjs";
+import { orderedFiles, setCode, readSetCode } from "#shared/transcriptSet.js";
+import { createTranscriptPdf } from "#shared/transcriptPdf.js";
 import { transcriptPdf } from "../services/pdf.mjs";
 
 /** Băm dữ liệu bằng SHA-256 và trả về chuỗi thập lục phân. */
@@ -15,7 +17,7 @@ const key = t => hash(JSON.stringify([t.institution,t.studentId]));
 const fields = ["institution","studentId","studentName","program","className","faculty","cohort"];
 
 /** Khởi tạo các chức năng quản lý hồ sơ, phiên sinh viên và bảng điểm cho một sổ. */
-export function createCampus({ registry, store, registryId, origin, demoCookie, campusPath }) {
+export function createCampus({ registry, store, registryId, origin, verificationOrigin = origin, demoCookie, campusPath }) {
   let db;
   // Mở SQLite và tạo các bảng khi truy cập lần đầu, sau đó dùng lại kết nối.
   function database() {
@@ -139,14 +141,29 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
     }
     if (req.method === "POST" && path === "pdf-check") {
       const { digest } = await readJson(req);
-      return ok(db.prepare("SELECT fingerprint FROM pdf WHERE digest=?").get(digest) ?? null);
+      const match = db.prepare("SELECT fingerprint FROM pdf WHERE digest=?").get(digest);
+      if (!match) return ok(null);
+      const fingerprints = readSetCode(match.fingerprint);
+      return ok(fingerprints.length > 1 ? { fingerprints } : match);
     }
     if (req.method === "POST" && path === "pdf") {
-      const [file] = validFiles([await readJson(req, 300000)], registryId);
-      const record = await registry.record(file.fingerprint);
-      if (BigInt(record.issuer) === 0n || record.revokedAt) throw fail(409,"Bảng điểm chưa cấp hoặc hết hiệu lực.");
-      const bytes = await transcriptPdf(file,origin);
-      db.prepare("INSERT OR IGNORE INTO pdf VALUES(?,?)").run(hash(bytes),file.fingerprint);
+      // Chỉ đăng ký mã băm của PDF do máy chủ dựng từ các tệp đã kiểm tra trên chuỗi.
+      const input = await readJson(req, 10 * 1024 * 1024);
+      const batch = Array.isArray(input);
+      const files = validFiles(batch ? input : [input], registryId);
+      let ordered;
+      try { ordered = orderedFiles(files); } catch (error) { throw fail(400, error.message); }
+      const records = await Promise.all(ordered.map(file => registry.record(file.fingerprint)));
+      if (records.some(record => BigInt(record.issuer) === 0n || record.revokedAt)) {
+        throw fail(409,"Bảng điểm chưa cấp hoặc hết hiệu lực.");
+      }
+      const code = setCode(ordered);
+      const url = new URL(verificationOrigin);
+      url.search = new URLSearchParams({ f: code, r: registryId });
+      const bytes = batch
+        ? Buffer.from(await (await createTranscriptPdf(ordered, url.href)).arrayBuffer())
+        : await transcriptPdf(ordered[0], verificationOrigin);
+      db.prepare("INSERT OR IGNORE INTO pdf VALUES(?,?)").run(hash(bytes),code);
       return ok({ data: bytes.toString("base64") });
     }
     if (!staff?.wallet || !await registry.canIssue(staff.wallet)) throw fail(403,"Cần quyền giảng viên.");

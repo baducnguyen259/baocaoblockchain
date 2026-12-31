@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, Minus, Plus, Printer, Scan } from "lucide-react";
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?worker&url";
-import { transcriptSetUrl } from "../../utils/format.js";
-import { createTranscriptPdf } from "./transcriptPdf.js";
+import { officeRequest } from "../../services/office.js";
+import { createTranscriptPdf } from "#shared/transcriptPdf.js";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -21,7 +21,7 @@ function renderPage(sheet, canvas) {
 }
 
 // Cho phép xem từng trang, tải xuống và in PDF của toàn bộ học kỳ của sinh viên.
-export default function PdfPreview({ files, issued, chain, canExport }) {
+export default function PdfPreview({ files, issued, canExport }) {
   const [pdf, setPdf] = useState(null);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
@@ -36,15 +36,14 @@ export default function PdfPreview({ files, issued, chain, canExport }) {
     let disposed = false, task, url;
     // Kiểm tra hiệu lực của các kỳ đã phát hành rồi tạo PDF có liên kết xác minh, bỏ qua bước xác minh với bản nháp.
     async function prepare() {
+      let blob;
       if (issued) {
-        const records = await Promise.all(files.map(file => chain.lookup(file.fingerprint)));
-        if (records.some(record => !record || record.revokedAt)) {
-          throw new Error("Có học kỳ chưa được xác nhận hoặc đã bị thu hồi. Hãy kiểm tra lại các học kỳ trong tệp.");
-        }
+        const response = await officeRequest("campus/pdf", files);
+        const bytes = Uint8Array.from(atob(response.data), c => c.charCodeAt(0));
+        blob = new Blob([bytes], { type: "application/pdf" });
+      } else {
+        blob = await createTranscriptPdf(files, null);
       }
-      if (disposed) return;
-      const link = issued ? transcriptSetUrl(files, chain.config.verificationOrigin) : null;
-      const blob = await createTranscriptPdf(files, link);
       const data = await blob.arrayBuffer();
       if (disposed) return;
       task = getDocument({ data });
@@ -62,7 +61,7 @@ export default function PdfPreview({ files, issued, chain, canExport }) {
       task?.destroy();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [files, issued, chain]);
+  }, [files, issued]);
 
   useEffect(() => {
     if (!pdf) return;
@@ -127,6 +126,7 @@ export default function PdfPreview({ files, issued, chain, canExport }) {
         style={{ width: zoom + "%" }} className="mx-auto block aspect-[297/210] max-w-none bg-white shadow-md" />
     </div>
     <div className="batch-controls justify-end border-t bg-surface p-3">
+      {issued && <small>Để xác minh bằng tệp, hãy dùng Tải PDF. In lại thành PDF có thể làm đổi mã băm.</small>}
       {printError && <span role="alert" className="text-error">{printError}</span>}
       <button type="button" className="button secondary compact" disabled={!canExport || printing}
         onClick={printPages}><Printer/>{printing ? "Đang chuẩn bị in…" : "In bảng điểm"}</button>

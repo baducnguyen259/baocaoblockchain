@@ -3,12 +3,13 @@ import { officeRequest } from "./office.js";
 import { digestDocument, parseDocument } from "#shared/transcript.js";
 import { isShareCode } from "#shared/shareCode.js";
 
-export async function pdfFingerprint(file) {
+// Tra toàn bộ mã học kỳ đã đăng ký theo đúng nội dung nhị phân của PDF.
+export async function pdfFingerprints(file) {
   if (file.size > 8*1024*1024) throw Error("Tệp vượt 8 MB");
   const digest = sha256(new Uint8Array(await file.arrayBuffer())).slice(2);
   const match = await officeRequest("campus/pdf-check",{ digest });
   if (!match) throw Error("PDF chưa đăng ký hoặc đã thay đổi");
-  return match.fingerprint;
+  return match.fingerprints ?? [match.fingerprint];
 }
 
 export function verifyDocumentContent(value, chain) {

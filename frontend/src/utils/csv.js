@@ -1,6 +1,6 @@
 import { COURSE_DETAILS, MAX_COURSES, TERM_DETAILS, transcriptFields } from "#shared/transcript.js";
 import { calculateScores, componentKeys, validMark } from "./courseScores.js";
-import { courseHeadings, summaryFields, summaryRows } from "./transcriptLayout.js";
+import { courseHeadings, summaryFields, summaryRows } from "#shared/transcriptLayout.js";
 
 /**
  * Parse CSV bảng điểm hàng loạt.

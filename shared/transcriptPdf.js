@@ -5,7 +5,7 @@ import { formatCourseScore, scoreFormat } from "#shared/format.js";
 import { gradePointDetails } from "#shared/gpa.js";
 import { gradeSummary } from "#shared/transcript.js";
 import { orderedFiles } from "#shared/transcriptSet.js";
-import { courseHeadings, summaryFields, summaryRows } from "../../utils/transcriptLayout.js";
+import { courseHeadings, summaryFields, summaryRows } from "./transcriptLayout.js";
 
 pdfMake.addVirtualFileSystem(fonts);
 

@@ -5,7 +5,7 @@ import { gpa, gradePointDetails, hasConflictingTerms } from "#shared/gpa.js";
 import { gradeSummary } from "#shared/transcript.js";
 import { compareAcademicTerms } from "#shared/academicTerms.js";
 import { officeRequest } from "../services/office.js";
-import { pdfFingerprint, verifyDocumentContent } from "../services/verification.js";
+import { pdfFingerprints, verifyDocumentContent } from "../services/verification.js";
 import { downloadTranscript, shortHex } from "../utils/format.js";
 import { TranscriptShare } from "../components/ui/TranscriptShare.jsx";
 import { studentFields } from "./issue/studentFields.js";
@@ -201,13 +201,13 @@ function Batch({ chain,run }) {
       try {
         if (file.size > 8*1024*1024) throw Error("Tệp vượt 8 MB");
         const pdf = /\.pdf$/i.test(file.name);
-        const values = pdf ? [null] : [JSON.parse(await file.text())].flat();
+        const values = pdf ? await pdfFingerprints(file) : [JSON.parse(await file.text())].flat();
         if (!values.length) throw Error("Tệp rỗng");
         for (const [i,value] of values.entries()) {
           const name = values.length > 1 ? file.name + " #" + (i+1) : file.name;
           fp = "";
           try {
-            fp = pdf ? await pdfFingerprint(file) : verifyDocumentContent(value,chain).fingerprint;
+            fp = pdf ? value : verifyDocumentContent(value,chain).fingerprint;
             const r = await chain.lookup(fp);
             list.push([name,fp,!r ? "Chưa phát hành" : r.replacement ? "Đã thay thế" : r.revokedAt ? "Đã thu hồi" : "Hợp lệ"]);
           } catch (e) { list.push([name,fp,e.shortMessage || e.message]); }

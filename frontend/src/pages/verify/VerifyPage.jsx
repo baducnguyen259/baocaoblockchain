@@ -8,7 +8,7 @@ import { Feedback, PageIntro } from "../../components/ui/Ui.jsx";
 import { QrCode } from "../../components/ui/QrCode.jsx";
 import { readSharedTranscript, TranscriptShare } from "../../components/ui/TranscriptShare.jsx";
 import { isShareCode } from "#shared/shareCode.js";
-import { pdfFingerprint, readLookupInput, readVerifiedDocument, verifyDocumentContent } from "../../services/verification.js";
+import { pdfFingerprints, readLookupInput, readVerifiedDocument, verifyDocumentContent } from "../../services/verification.js";
 import { DocumentDetails, IssuerDetails } from "./VerificationDetails.jsx";
 
 const initialStatus = { text: "Chọn tệp để bắt đầu xác minh." };
@@ -126,7 +126,16 @@ export function VerifyPage({ active, chain, connectionError, autoFingerprint, au
     try {
       if (selectedFiles.some(file => /\.pdf$/i.test(file.name))) {
         if (selectedFiles.length !== 1) throw Error("Dùng mục Xác minh lô & PDF để đối chiếu nhiều tệp PDF.");
-        const fingerprint = await pdfFingerprint(selectedFiles[0]);
+        const fingerprints = await pdfFingerprints(selectedFiles[0]);
+        if (fingerprints.length > 1) {
+          const records = await Promise.all(fingerprints.map(fp => chain.lookup(fp)));
+          const invalid = records.filter(record => !record || record.revokedAt).length;
+          setStatus(invalid
+            ? { text: `PDF khớp mã băm nhưng có ${invalid}/${records.length} học kỳ không tìm thấy hoặc đã hết hiệu lực.`, tone: "bad" }
+            : { text: `PDF khớp mã băm. Cả ${records.length} học kỳ đều còn hiệu lực trên blockchain.`, tone: "good" });
+          return;
+        }
+        const [fingerprint] = fingerprints;
         const record = await chain.lookup(fingerprint);
         if (!record) throw Error("Không tìm thấy mã trên blockchain.");
         setChainOnlyRecord({ fingerprint,record });

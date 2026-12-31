@@ -13,7 +13,7 @@ import { studentFields } from "./studentFields.js";
 const PdfPreview = lazy(() => import("./PdfPreview.jsx"));
 
 // Luôn xem và in tất cả học kỳ trong CSV của sinh viên đang chọn.
-function StudentPreview({ files, issued, chain, canExport }) {
+function StudentPreview({ files, issued, canExport }) {
   const { studentId, studentName, program } = files[0].transcript;
   return <>
     <div className="mb-3">
@@ -23,7 +23,7 @@ function StudentPreview({ files, issued, chain, canExport }) {
     <div className="min-w-0 overflow-hidden rounded-xl border bg-soft">
       <Suspense fallback={<p className="p-5" role="status">Đang tải trình xem PDF…</p>}>
         <PdfPreview key={issued + files.map(f => f.fingerprint).join()} files={files}
-          chain={chain} issued={issued} canExport={canExport}/>
+          issued={issued} canExport={canExport}/>
       </Suspense>
     </div>
     {files.map(({ fingerprint, transcript }) => (
@@ -175,7 +175,7 @@ export function CsvIssuance({ chain, writing, permission, correction, issueBatch
             </select>}
           </div>
           <StudentPreview key={preview[0].fingerprint} files={preview} issued={batchIssued.length > 0}
-            chain={chain} canExport={!missingCsvIdentity && !writing}/>
+            canExport={!missingCsvIdentity && !writing}/>
         </section>
       )}
       {batchIssued.length > 0 && (

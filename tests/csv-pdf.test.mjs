@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { createTranscriptPdf } from "../frontend/src/pages/issue/transcriptPdf.js";
+import { createTranscriptPdf } from "#shared/transcriptPdf.js";
 import { setCode } from "#shared/transcriptSet.js";
 
 // Đọc lại nội dung từng trang để kiểm tra chính tệp người dùng tải xuống.

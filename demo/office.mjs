@@ -13,7 +13,7 @@ const readMethods = new Set([
 ]);
 
 /** Khởi tạo tài khoản, phiên đăng nhập và các API dùng sổ demo. */
-export async function createDemoOffice({ registry, ledger, registryId, signers, origin, rpcUrl }) {
+export async function createDemoOffice({ verificationOrigin, registry, ledger, registryId, signers, origin, rpcUrl }) {
   const cookie = `demo_session_${registryId.slice(2, 14)}`;
   const users = ledger.users;
   const sessions = new Map();
@@ -71,7 +71,7 @@ export async function createDemoOffice({ registry, ledger, registryId, signers, 
     }
   };
   const options = {
-    store, registryId, origin, demoCookie: cookie,
+    verificationOrigin, store, registryId, origin, demoCookie: cookie,
     // Đọc bản ghi, ví quản trị và quyền phát hành trực tiếp từ hợp đồng demo.
     registry: { record: fp => registry.records(fp), administrator: () => registry.administrator(), canIssue: (wallet) => registry.authorizedIssuers(wallet) }
   };

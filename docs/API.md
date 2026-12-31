@@ -415,7 +415,7 @@ curl.exe @http "$baseUrl/office/campus/corrections?previous=$previous"
 
 `POST /office/campus/pdf`
 
-Công khai. Gửi trực tiếp một tệp đã phát hành còn hiệu lực thuộc đúng sổ, tối đa 300.000 byte. data là PDF dạng Base64. Máy chủ lưu mã SHA-256 của các byte PDF. Ví dụ lưu PDF vào thư mục tạm theo đường dẫn `Join-Path $jar.DirectoryName ($jar.Name + ".pdf")`.
+Công khai. Gửi một tệp đã cấp hoặc mảng tệp cùng sinh viên, tối đa 32 kỳ và 10 MiB cho yêu cầu. Mỗi tệp phải còn hiệu lực và thuộc đúng sổ. Dùng mảng để tạo bản A4 ngang in chung các kỳ. data là PDF dạng Base64. Máy chủ lưu mã SHA-256 của các byte PDF. Ví dụ lưu PDF vào thư mục tạm theo đường dẫn `Join-Path $jar.DirectoryName ($jar.Name + ".pdf")`.
 
 ```powershell
 $body = $fileJson
@@ -442,7 +442,7 @@ ConvertTo-Json -InputObject $body -Depth 100 -Compress | curl.exe @http -X POST 
 
 **HTTP 200** `{"fingerprint":"0x…"}`
 
-200 với null khi PDF chưa được ghi nhận, kể cả bản in từ trình duyệt.
+PDF nhiều kỳ trả về `{"fingerprints":["0x…","0x…"]}` theo thứ tự học kỳ. Kiểm tra hiệu lực của từng mã. Trả về null nếu chưa đăng ký hoặc tệp đã thay đổi khi in lại.
 
 ## Chia sẻ
 

@@ -48,7 +48,7 @@ try {
   }
 
   const officeRoutes = await createDemoOffice({
-    registry, ledger, registryId: deployment.registryId, signers, origin: `http://${host}:${webPort}`, rpcUrl
+    verificationOrigin: demo.verificationOrigin, registry, ledger, registryId: deployment.registryId, signers, origin: `http://${host}:${webPort}`, rpcUrl
   });
   web = await createServer({
     mode: "demo",
