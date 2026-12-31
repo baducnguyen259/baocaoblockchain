@@ -99,6 +99,11 @@
       "key": "secret",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "txHash",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -3616,6 +3621,417 @@
                 }
               ],
               "body": "{\n  \"version\": 1,\n  \"registryId\": \"0x…\",\n  \"nonce\": \"0x…\",\n  \"transcript\": {\n    \"studentId\": \"TEST001\"\n  },\n  \"fingerprint\": \"0x…\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Khôi phục và đối soát",
+      "item": [
+        {
+          "name": "34. Kiểm tra kết nối",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "health"
+              ]
+            },
+            "description": "Cán bộ đã đăng nhập. Phiên được đọc từ PostgreSQL. Nếu RPC lỗi, trường blockchain trả về false. Nếu không đọc được phiên do lỗi database, máy chủ trả 503."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/health",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "health"
+                  ]
+                },
+                "description": "Cán bộ đã đăng nhập. Phiên được đọc từ PostgreSQL. Nếu RPC lỗi, trường blockchain trả về false. Nếu không đọc được phiên do lỗi database, máy chủ trả 503."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"database\": true,\n  \"blockchain\": true\n}"
+            }
+          ]
+        },
+        {
+          "name": "35. Lưu mã giao dịch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "transactions"
+              ]
+            },
+            "description": "Chỉ dùng cho các mã đã lưu của ví trong phiên. Gửi ngay khi MetaMask trả mã giao dịch. Mã này chỉ dùng để theo dõi, máy chủ vẫn tra ví phát hành trên hợp đồng trước khi xác nhận.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fingerprints\": [\n    \"{{fingerprint}}\"\n  ],\n  \"txHash\": \"{{txHash}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"fingerprint\",\"txHash\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "transactions"
+                  ]
+                },
+                "description": "Chỉ dùng cho các mã đã lưu của ví trong phiên. Gửi ngay khi MetaMask trả mã giao dịch. Mã này chỉ dùng để theo dõi, máy chủ vẫn tra ví phát hành trên hợp đồng trước khi xác nhận.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fingerprints\": [\n    \"{{fingerprint}}\"\n  ],\n  \"txHash\": \"{{txHash}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "null"
+            }
+          ]
+        },
+        {
+          "name": "36. Đối soát toàn bộ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/confirm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "confirm"
+              ]
+            },
+            "description": "Kiểm tra mọi hồ sơ chờ của ví trong phạm vi được phép, kể cả các trang tiếp theo. Không truyền fingerprints khi all là true. Nếu unavailable lớn hơn 0, thử lại sau khi kết nối phục hồi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"all\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/confirm",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "confirm"
+                  ]
+                },
+                "description": "Kiểm tra mọi hồ sơ chờ của ví trong phạm vi được phép, kể cả các trang tiếp theo. Không truyền fingerprints khi all là true. Nếu unavailable lớn hơn 0, thử lại sau khi kết nối phục hồi.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"all\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"total\": 9,\n  \"confirmed\": 8,\n  \"pending\": 1,\n  \"failed\": 0,\n  \"unavailable\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "37. Hủy một hồ sơ chờ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "cancel"
+              ]
+            },
+            "description": "Kiểm tra MetaMask trước khi hủy. Máy chủ từ chối với 409 nếu đã cấp, đã xác nhận hoặc đang có mã giao dịch chưa xác định là thất bại. Thao tác giữ lại lịch sử, không hủy giao dịch trên chuỗi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fingerprints\": [\n    \"{{fingerprint}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"fingerprint\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/cancel",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "cancel"
+                  ]
+                },
+                "description": "Kiểm tra MetaMask trước khi hủy. Máy chủ từ chối với 409 nếu đã cấp, đã xác nhận hoặc đang có mã giao dịch chưa xác định là thất bại. Thao tác giữ lại lịch sử, không hủy giao dịch trên chuỗi.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fingerprints\": [\n    \"{{fingerprint}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "null"
             }
           ]
         }

@@ -2,7 +2,7 @@
 
 [Hướng dẫn chạy ứng dụng](../README.md) · [Bộ yêu cầu Postman](Blockchain.postman_collection.json)
 
-Máy chủ chính có **25 cặp phương thức và đường dẫn**. Bản Hardhat có thêm 4 đường dẫn hoặc phương thức riêng. Có 33 ví dụ vì liên kết ví, gán khoa, chuẩn bị phát hành và phân trang mỗi phần có hai trường hợp.
+Máy chủ chính có **28 cặp phương thức và đường dẫn**. Bản Hardhat có thêm 4 đường dẫn hoặc phương thức riêng. Có 37 ví dụ vì liên kết ví, gán khoa, chuẩn bị phát hành và phân trang mỗi phần có hai trường hợp. Đối soát có thể theo từng mã hoặc toàn bộ hồ sơ chờ.
 
 ## Chọn máy chủ
 
@@ -308,7 +308,7 @@ ConvertTo-Json -InputObject $body -Depth 100 -Compress | curl.exe @http -X POST 
 
 **HTTP 200** `null`
 
-400 tệp trùng, sai mã hoặc sai sổ, 403 ngoài khoa.
+400 tệp trùng, sai mã hoặc sai sổ, 403 ngoài khoa. Máy chủ trả 409 khi cùng sinh viên và kỳ đã có bản chờ hoặc bản còn hiệu lực. Để lưu bản đính chính, gửi đối tượng `{"files":[…],"previous":"0x…"}` với mã gốc của ví hiện tại.
 
 ### 16. Kiểm tra trước phát hành
 
@@ -352,7 +352,7 @@ $body = @{ fingerprints = @($fingerprint) }
 ConvertTo-Json -InputObject $body -Depth 100 -Compress | curl.exe @http -X POST --data-binary "@-" "$baseUrl/office/confirm"
 ```
 
-**HTTP 200** `{"confirmed":1}`
+**HTTP 200** `{"total":1,"confirmed":1,"failed":0,"unavailable":0,"pending":0}`
 
 400 danh sách sai. Giá trị 0 có thể do chưa phát hành hoặc khác ví.
 
@@ -593,3 +593,63 @@ curl.exe @http "$baseUrl/demo-documents/$fingerprint"
 **HTTP 200** `{"version":1,"registryId":"0x…","nonce":"0x…","transcript":{"studentId":"TEST001"},"fingerprint":"0x…"}`
 
 403 thiếu quyền hoặc chưa cấp, 404 thiếu tệp hoặc ngoài khoa.
+
+## Đối soát khi mất kết nối trên Sepolia
+
+Sau khi đăng nhập, ứng dụng đối soát ngay, khi trình duyệt có mạng trở lại và định kỳ 45 giây khi trang còn mở. Nếu đóng trình duyệt, quá trình tiếp tục ở lần đăng nhập sau. Tài khoản cần giữ quyền phát hành và được xem hồ sơ. Hệ thống không tự ký lại.
+
+Trong mục **Hồ sơ**, xem trạng thái, liên kết giao dịch và lịch sử. Nếu có mã giao dịch, kiểm tra biên nhận trước khi quyết định xử lý. Chỉ hủy khi chắc chắn ví không còn giao dịch đang chờ. Nếu giao dịch được ghi nhận muộn, bấm **Kiểm tra lại trên chuỗi** ở bản đã hủy. Sau khi đính chính trên sổ cũ, vào **Nhật ký** để kiểm tra việc thu hồi bản gốc.
+
+Các ví dụ dùng lại `$http`, `$baseUrl` và `$fingerprint` ở đầu tài liệu. Chạy riêng từng lệnh theo tình huống. Trong Postman, đặt biến `txHash` bằng mã giao dịch của ví.
+
+### 34. Kiểm tra kết nối
+
+`GET /office/health`
+
+Cán bộ đã đăng nhập. Phiên được đọc từ PostgreSQL. Nếu RPC lỗi, trường blockchain trả về false. Nếu không đọc được phiên do lỗi database, máy chủ trả 503.
+
+```powershell
+curl.exe @http "$baseUrl/office/health"
+```
+
+**HTTP 200** `{"database":true,"blockchain":true}`
+
+### 35. Lưu mã giao dịch
+
+`POST /office/transactions`
+
+Chỉ dùng cho các mã đã lưu của ví trong phiên. Gửi ngay khi MetaMask trả mã giao dịch. Mã này chỉ dùng để theo dõi, máy chủ vẫn tra ví phát hành trên hợp đồng trước khi xác nhận.
+
+```powershell
+$txHash = Read-Host "Mã giao dịch MetaMask"
+$body = @{ fingerprints = @($fingerprint); txHash = $txHash }
+ConvertTo-Json -InputObject $body -Depth 100 -Compress | curl.exe @http -X POST --data-binary "@-" "$baseUrl/office/transactions"
+```
+
+**HTTP 200** `null`
+
+### 36. Đối soát toàn bộ
+
+`POST /office/confirm`
+
+Kiểm tra mọi hồ sơ chờ của ví trong phạm vi được phép, kể cả các trang tiếp theo. Không truyền fingerprints khi all là true. Nếu unavailable lớn hơn 0, thử lại sau khi kết nối phục hồi.
+
+```powershell
+$body = @{ all = $true }
+ConvertTo-Json -InputObject $body -Depth 100 -Compress | curl.exe @http -X POST --data-binary "@-" "$baseUrl/office/confirm"
+```
+
+**HTTP 200** `{"total":9,"confirmed":8,"pending":1,"failed":0,"unavailable":0}`
+
+### 37. Hủy một hồ sơ chờ
+
+`POST /office/cancel`
+
+Kiểm tra MetaMask trước khi hủy. Máy chủ từ chối với 409 nếu đã cấp, đã xác nhận hoặc đang có mã giao dịch chưa xác định là thất bại. Thao tác giữ lại lịch sử, không hủy giao dịch trên chuỗi.
+
+```powershell
+$body = @{ fingerprints = @($fingerprint) }
+ConvertTo-Json -InputObject $body -Depth 100 -Compress | curl.exe @http -X POST --data-binary "@-" "$baseUrl/office/cancel"
+```
+
+**HTTP 200** `null`
