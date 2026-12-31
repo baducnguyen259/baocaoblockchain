@@ -225,8 +225,13 @@ function buildChain(config, administrator, registry, provider, send) {
       const studentHashes = items.map((item) => isLive ? ZeroHash : item.studentIdHash);
       return send(address, (contract) => contract.issueBatch(fingerprints, studentHashes), onSent);
     },
-    revoke(address, fingerprint) {
-      return send(address, (contract) => contract.revoke(fingerprint));
+    // API kiểm tra ví và trạng thái thu hồi trước mỗi lần ký hoặc tiếp tục bản chờ.
+    correctionStep(fingerprint, revokeHash) {
+      return officeRequest("corrections/revoke",{ fingerprints:[fingerprint], revokeHash });
+    },
+    // Chữ ký thu hồi phải do ví có quyền thực hiện, máy chủ không giữ khóa ví.
+    revoke(address, fingerprint, onSent) {
+      return send(address, (contract) => contract.revoke(fingerprint), onSent);
     },
     replace(address, previous, fingerprint, studentIdHash, onSent) {
       return send(address, (contract) => contract.replace(previous, fingerprint, studentIdHash ?? ZeroHash), onSent);

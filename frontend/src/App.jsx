@@ -128,7 +128,8 @@ export function App() {
           account={walletMismatch ? "" : account} mayIssue={Boolean(selectedPermission?.allowed)} writing={writing}
           onCorrect={(record) => { setCorrection(record); setRoute("issue"); }}
           setWriting={setWriting} issuances={issuances} />}
-        {isLive && showIssue && <OfficeRecords key={staff.wallet} registryId={chain?.config.registryId} admin={manageRegistrars} active={route === "records"} issuances={issuances} wallet={staff.wallet} />}
+        {isLive && showIssue && <OfficeRecords key={staff.wallet} chain={chain} account={walletMismatch ? "" : account}
+          writing={writing} setWriting={setWriting} onIssued={() => setIssuances(count => count + 1)} admin={manageRegistrars} active={route === "records"} issuances={issuances} wallet={staff.wallet} />}
       </AppShell>
       <PrintTranscript data={printData} />
     </>

@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { Feedback, PageIntro } from "../../components/ui/Ui.jsx";
 import { officeRequest } from "../../services/office.js";
 import { dateFormat, downloadTranscript, shortHex } from "../../utils/format.js";
+import { issueDocument } from "../../services/issuance.js";
+import { verifyDocumentContent } from "../../services/verification.js";
 import { restoreTransactions } from "../../services/reconciliation.js";
 
-const labels = { waiting:"Chờ ký hoặc chưa nhận mã", sent:"Đã gửi · Chờ xác nhận", failed:"Giao dịch thất bại",
+const labels = { revoking:"Chờ thu hồi bản cũ", ready:"Đã thu hồi · Chờ cấp bản mới", waiting:"Chờ ký hoặc chưa nhận mã", sent:"Đã gửi · Chờ xác nhận", failed:"Giao dịch thất bại",
   mismatch:"Ví phát hành không khớp", cancelled:"Đã hủy", confirmed:"Đã xác nhận" };
 
-export function OfficeRecords({ admin, active, issuances, wallet, registryId }) {
+export function OfficeRecords({ admin, active, issuances, wallet, chain, account, writing, setWriting, onIssued }) {
+  const registryId = chain?.config.registryId;
   const [records, setRecords] = useState([]);
   const [cursor, setCursor] = useState("");
   const [hasMore, setHasMore] = useState(false);
@@ -92,6 +95,39 @@ export function OfficeRecords({ admin, active, issuances, wallet, registryId }) 
     return () => { current = false; };
   }, [active, cursor, issuances, revision]);
 
+  // Nạp đúng tệp đã lưu trước khi ký lại, kể cả khi đã đóng trình duyệt giữa hai giao dịch.
+  async function resume(fingerprint, previous) {
+    if (working.current || writing || busy) return;
+    if (account !== wallet) {
+      setStatus({text:"Hãy kết nối đúng ví đã phát hành bản gốc.",tone:"bad"});
+      return;
+    }
+    working.current = true;
+    setWriting(true);
+    setBusy(true);
+    try {
+      await restoreTransactions(registryId,wallet);
+      const file = verifyDocumentContent(await officeRequest("documents/" + fingerprint),chain);
+      if (file.fingerprint !== fingerprint) throw new Error("Mã tệp không khớp hồ sơ.");
+      const { studentName, studentId, term } = file.transcript;
+      if (!window.confirm(`Tiếp tục đính chính ${term} của ${studentName} (${studentId})? Bản cũ phải được thu hồi trước khi ký cấp bản mới.`)) return;
+      setStatus({text:"Đang kiểm tra trạng thái hai bản trên blockchain…"});
+      const { saved } = await issueDocument(chain,account,file,previous,
+        () => setStatus({text:"Đang chờ xác nhận bản mới…"}),
+        () => setStatus({text:"Xác nhận thu hồi bản cũ trên MetaMask, sau đó ký cấp bản mới."}));
+      setStatus(saved ? {text:"Đã thu hồi bản cũ và xác nhận bản đính chính.",tone:"good"}
+        : {text:"Đã phát hành bản mới. Hãy đối soát để xác nhận trong kho."});
+      onIssued();
+    } catch (error) {
+      setStatus({text:error.code === "ACTION_REJECTED" ? "Đã từ chối ký. Bản mới vẫn chờ xử lý." : error.message,tone:"bad"});
+    } finally {
+      working.current = false;
+      setWriting(false);
+      setBusy(false);
+      setRevision(value => value + 1);
+    }
+  }
+
   // Đối soát cả sổ theo phạm vi của ví hoặc thao tác trên một hồ sơ cụ thể.
   async function act(fingerprint, action) {
     if (busy) return;
@@ -149,13 +185,15 @@ export function OfficeRecords({ admin, active, issuances, wallet, registryId }) 
               <tr><th>Sinh viên</th><th>Học kỳ</th><th>Người lưu</th><th>Mã xác thực</th><th>Đối soát</th><th>Thao tác</th></tr>
             </thead>
             <tbody>
-              {records.map(({ fingerprint, studentId, studentName, term, createdBy, wallet: owner, confirmedAt, state, txHash, audit, checkedAt }) => (
+              {records.map(({ fingerprint, studentId, studentName, term, createdBy, wallet: owner, confirmedAt, state, txHash, audit, checkedAt, previous, revokeHash }) => (
                 <tr key={fingerprint}>
                   <td>{studentId} · {studentName}</td><td>{term}</td><td title={owner}>{createdBy}</td>
                   <td><code title={fingerprint}>{shortHex(fingerprint)}</code></td>
                   <td>
                     <strong>{labels[state] ?? "Chờ xác nhận"}</strong>
                     {confirmedAt && <div>{dateFormat.format(new Date(confirmedAt))}</div>}
+                    {previous && <div title={previous}>Bản gốc {shortHex(previous)}</div>}
+                    {revokeHash && <a className="block underline" href={`https://sepolia.etherscan.io/tx/${revokeHash}`} target="_blank" rel="noopener noreferrer">Giao dịch thu hồi</a>}
                     {txHash && <a className="block underline" href={`https://sepolia.etherscan.io/tx/${txHash}`} target="_blank" rel="noopener noreferrer" title={txHash}>Giao dịch {shortHex(txHash)}</a>}
                     {audit?.length > 0 && <details className="mt-1 text-sm">
                       <summary className="cursor-pointer">Nhật ký</summary>
@@ -169,9 +207,12 @@ export function OfficeRecords({ admin, active, issuances, wallet, registryId }) 
                         onClick={() => act(fingerprint, "download")}>Tải JSON</button>
                       : owner === wallet
                         ? <>
+                          {previous && chain?.twoStepCorrection && ["revoking","ready","waiting","failed"].includes(state) &&
+                            <button type="button" className="button primary compact" disabled={busy || recovering || writing}
+                              onClick={() => resume(fingerprint,previous)}>Tiếp tục đính chính</button>}
                           <button className="button secondary compact" type="button" disabled={busy || recovering}
                             onClick={() => act(fingerprint, "check")}>{state === "cancelled" ? "Kiểm tra lại trên chuỗi" : "Đối soát"}</button>
-                          {(state === "waiting" || state === "failed") && <button className="button secondary compact text-error" type="button"
+                          {(state === "waiting" || (state === "failed" && !previous) || (state === "revoking" && !revokeHash)) && <button className="button secondary compact text-error" type="button"
                             disabled={busy || recovering} onClick={() => act(fingerprint, "cancel")}>Hủy hồ sơ chờ</button>}
                         </>
                         : <span>Chờ người lưu đối soát</span>}
