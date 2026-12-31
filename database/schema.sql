@@ -56,3 +56,12 @@ CREATE TABLE IF NOT EXISTS campus_imports (
   registry_id text PRIMARY KEY,
   imported_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- confirmed_at vẫn là nguồn xác định hồ sơ đã đối soát của các phiên bản trước.
+ALTER TABLE office_transcripts ADD COLUMN IF NOT EXISTS state text NOT NULL DEFAULT 'waiting';
+ALTER TABLE office_transcripts ADD COLUMN IF NOT EXISTS tx_hash text;
+ALTER TABLE office_transcripts ADD COLUMN IF NOT EXISTS checked_at timestamptz;
+ALTER TABLE office_transcripts ADD COLUMN IF NOT EXISTS audit jsonb NOT NULL DEFAULT '[]'::jsonb;
+UPDATE office_transcripts SET state='confirmed' WHERE confirmed_at IS NOT NULL AND state<>'confirmed';
+CREATE INDEX IF NOT EXISTS office_transcripts_student
+  ON office_transcripts(registry_id, (file->'transcript'->>'studentId'));

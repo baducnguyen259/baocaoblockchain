@@ -42,6 +42,15 @@ export function createOfficeApi(options, campus = createCampus(options)) {
       const staff = token ? await store.session(token) : null;
       if (pathname.startsWith("/campus/")) return await campus.handle(request, response, staff, pathname.slice(8));
       if (!staff) throw fail(401, "Hãy đăng nhập vào khu vực phòng đào tạo.");
+      // Phiên vừa được đọc thành công từ PostgreSQL. Kiểm tra riêng RPC để phân biệt lỗi kết nối.
+      if (!demoCookie && method === "GET" && pathname === "/health") {
+        try {
+          await options.registry.administrator();
+          return send(response,200,{ database:true, blockchain:true });
+        } catch {
+          return send(response,200,{ database:true, blockchain:false });
+        }
+      }
       if (method === "GET" && pathname === "/session") return send(response, 200, await sessionInfo(staff));
       if (!demoCookie && method === "POST" && pathname === "/wallet") {
         return await linkWallet(request, response, options, staff, token);

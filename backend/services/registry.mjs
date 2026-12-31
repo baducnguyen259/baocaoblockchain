@@ -39,6 +39,19 @@ export function officeRegistry(deployment, rpcUrl) {
       const { issuer } = await registry.records(fingerprint);
       return issuer === ZeroAddress ? null : issuer;
     },
+    // Chỉ đánh dấu thất bại nếu giao dịch thực sự từ ví này và gọi hàm cấp đúng mã.
+    async failedTransaction(hash, wallet) {
+      await verifyRegistry();
+      const receipt = await provider.getTransactionReceipt(hash);
+      if (receipt?.status !== 0 || receipt.from !== wallet ||
+          receipt.to?.toLowerCase() !== deployment.address.toLowerCase()) return [];
+      const tx = await provider.getTransaction(hash);
+      if (!tx) return [];
+      const call = registry.interface.parseTransaction({ data:tx.data });
+      if (call?.name === "issueBatch") return [...call.args[0]];
+      if (call?.name === "replace") return [call.args[1]];
+      return call?.name === "issue" ? [call.args[0]] : [];
+    },
     // Đóng kết nối RPC và giải phóng tài nguyên của nhà cung cấp.
     close: () => provider.destroy()
   };

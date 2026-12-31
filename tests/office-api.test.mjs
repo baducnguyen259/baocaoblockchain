@@ -203,9 +203,11 @@ test("office requires a server session and confirms files only against the staff
     // Đọc tệp đã lưu từ bộ nhớ theo mã xác thực.
     document: async (_id, fingerprint) => documents.get(fingerprint),
     // Kiểm tra ví sở hữu và ghi lại các mã mà API cho phép xác nhận.
-    confirm: async (_id, owner, fingerprints) => {
+    targets: async (_id, owner, ids) => ids.filter(id => documents.has(id)).map(fingerprint => ({ fingerprint, state:"waiting" })),
+    transition: async (_id, owner, entries) => {
       assert.equal(owner, wallet);
-      confirmed = fingerprints;
+      confirmed = entries.filter(item => item.state === "confirmed").map(item => item.fp);
+      return entries;
     }
   };
   // Giả lập ví quản trị có quyền cấp điểm và ví phát hành dùng để đối soát.

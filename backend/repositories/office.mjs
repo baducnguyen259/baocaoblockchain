@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
+import { reconciliationStore } from "./reconciliation.mjs";
 import { importCampus, postgresCampus } from "./campus.mjs";
 
 /** Băm mã phiên để lưu và tra cứu phiên trong PostgreSQL. */
@@ -120,31 +121,18 @@ export async function openOfficeStore(connectionString, registryId) {
     async logout(token) {
       await db.query("DELETE FROM office_sessions WHERE token_hash = $1", [hashToken(token)]);
     },
-    // Lưu các bảng điểm chờ xác nhận và bỏ qua bản ghi trùng.
-    async stage(registryId, staff, files) {
-      await db.query(`
-        INSERT INTO office_transcripts (registry_id, fingerprint, wallet, created_by, file)
-        SELECT $1, item->>'fingerprint', $2, $3, item FROM jsonb_array_elements($4::jsonb) item
-        ON CONFLICT DO NOTHING
-      `, [registryId, staff.wallet, staff.username, JSON.stringify(files)]);
-    },
-    // Ghi thời điểm xác nhận cho các mã chưa xác nhận thuộc đúng sổ và ví.
-    async confirm(registryId, wallet, fingerprints) {
-      await db.query(`
-        UPDATE office_transcripts SET confirmed_at = now()
-        WHERE registry_id = $1 AND wallet = $2 AND fingerprint = ANY($3::text[]) AND confirmed_at IS NULL
-      `, [registryId, wallet, fingerprints]);
-    },
+    ...reconciliationStore(db),
     // Lọc theo quyền, ưu tiên bản đã xác nhận cho mỗi mã rồi lấy tối đa 51 dòng để phân trang.
     async list(registryId, before, scope) {
       const { rows } = await db.query(`
         SELECT fingerprint, wallet, created_by AS "createdBy", file->'transcript'->>'studentId' AS "studentId",
           file->'transcript'->>'studentName' AS "studentName", file->'transcript'->>'term' AS term,
-          created_at::text AS "createdAt", confirmed_at AS "confirmedAt"
+          created_at::text AS "createdAt", confirmed_at AS "confirmedAt", state, tx_hash AS "txHash",
+          checked_at AS "checkedAt", audit
         FROM (
           SELECT DISTINCT ON (fingerprint) * FROM office_transcripts WHERE registry_id = $1
             AND ${studentScope("$4")}
-          ORDER BY fingerprint, confirmed_at NULLS LAST, created_at, wallet
+          ORDER BY fingerprint, confirmed_at NULLS LAST, (state='cancelled'), created_at, wallet
         ) records
         WHERE $2::timestamptz IS NULL OR (created_at, fingerprint) < ($2::timestamptz, $3)
         ORDER BY created_at DESC, fingerprint DESC LIMIT 51
@@ -162,7 +150,7 @@ export async function openOfficeStore(connectionString, registryId) {
     // Tra tệp theo sổ và mã xác thực trong phạm vi cho phép, ưu tiên bản đã xác nhận.
     async document(registryId, fingerprint, scope) {
       const { rows } = await db.query(`
-        SELECT file FROM office_transcripts WHERE registry_id = $1 AND fingerprint = $2
+        SELECT file FROM office_transcripts WHERE registry_id = $1 AND fingerprint = $2 AND state<>'cancelled'
           AND ${studentScope("$3")}
         ORDER BY confirmed_at NULLS LAST, created_at, wallet LIMIT 1
       `, [registryId, fingerprint, encodeScope(scope)]);

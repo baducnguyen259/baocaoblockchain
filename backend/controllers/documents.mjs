@@ -1,4 +1,5 @@
 import { digestDocument, MAX_FILE_BYTES, parseDocument } from "#shared/transcript.js";
+import { reconcile } from "./reconciliation.mjs";
 import { fail, readJson, send } from "../middlewares/http.mjs";
 
 const FINGERPRINT = /^0x[0-9a-f]{64}$/u;
@@ -33,29 +34,19 @@ export async function documents(request, response, { store, registry, registryId
   const method = request.method;
   // POST /office/documents lưu các tệp ở trạng thái chờ để có thể đối soát sau khi ký giao dịch.
   if (method === "POST" && pathname === "/documents") {
-    const files = validFiles(await readJson(request, 16 * 1024 * 1024), registryId);
+    const input = await readJson(request, 16 * 1024 * 1024);
+    const files = validFiles(Array.isArray(input) ? input : input?.files, registryId);
+    const previous = input?.previous;
+    if (previous != null && (files.length !== 1 || !FINGERPRINT.test(previous) ||
+        await registry.issuer(previous) !== staff.wallet)) throw fail(409,"Bản gốc không thuộc ví này.");
     if (staff.wallet !== await registry.administrator()) await campus.checkStudents(staff, files);
-    await store.stage(registryId, staff, files);
+    await store.stage(registryId, staff, files, registry, previous);
     return send(response, 200, null);
   }
-  // POST /office/confirm chỉ xác nhận các mã có ví phát hành trên blockchain trùng với ví của phiên.
-  if (method === "POST" && pathname === "/confirm") {
-    const { fingerprints } = await readJson(request, 1024 * 1024) ?? {};
-    if (!Array.isArray(fingerprints) || !fingerprints.length || !fingerprints.every((item) =>
-      typeof item === "string" && FINGERPRINT.test(item))) {
-      throw fail(400, "Danh sách mã xác thực không hợp lệ.");
-    }
-    const issued = [];
-    for (let start = 0; start < fingerprints.length; start += 40) {
-      const matching = await Promise.all(fingerprints.slice(start, start + 40).map(async (fingerprint) =>
-        await registry.issuer(fingerprint) === staff.wallet ? fingerprint : null));
-      issued.push(...matching.filter(Boolean));
-    }
-    await store.confirm(registryId, staff.wallet, issued);
-    // confirmed đếm số mã khớp ví, kể cả những mã đã được đối soát trước đó.
-    return send(response, 200, { confirmed: issued.length });
-  }
   const scope = staff.wallet === await registry.administrator() ? null : await campus.facultyStudents(staff.faculty);
+  if (method === "POST" && ["/confirm","/transactions","/cancel"].includes(pathname)) {
+    return reconcile(request,response,{store, registry, registryId},staff,pathname,scope);
+  }
   // GET /office/documents dùng cả thời điểm tạo và mã xác thực để phân trang khi nhiều hồ sơ cùng thời điểm.
   if (method === "GET" && pathname === "/documents") {
     const createdAt = searchParams.get("before");
