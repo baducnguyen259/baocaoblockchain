@@ -22,7 +22,7 @@ export function demoDocumentRoutes(registry, registryId, documents, { currentSta
       const document = documents.get(fingerprint);
       if (!document) return response.writeHead(404).end();
       const { institution, studentId } = document.transcript;
-      if (!admin && !campus.facultyStudents(staff.faculty).some(([school,id]) => school === institution && id === studentId)) {
+      if (!admin && !(await campus.facultyStudents(staff.faculty)).some(([school,id]) => school === institution && id === studentId)) {
         return response.writeHead(404).end();
       }
       return response.writeHead(200, { "Content-Type": "application/json; charset=utf-8" })
@@ -45,7 +45,7 @@ export function demoDocumentRoutes(registry, registryId, documents, { currentSta
         return response.writeHead(400).end();
       }
 
-      if (!admin) campus.checkStudents(staff, [file]);
+      if (!admin) await campus.checkStudents(staff, [file]);
       documents.set(fingerprint, file);
       return response.writeHead(204).end();
     } catch (error) {

@@ -17,7 +17,7 @@ if (deployment.chainId !== SEPOLIA_CHAIN_ID) throw new Error("Bản build cần 
 const rpcUrl = process.env.SEPOLIA_RPC_URL || SEPOLIA_RPC_URL;
 const registry = officeRegistry(deployment, rpcUrl);
 const sepoliaRpc = createSepoliaRpc(rpcUrl, deployment.address);
-const store = await openOfficeStore(process.env.DATABASE_URL);
+const store = await openOfficeStore(process.env.DATABASE_URL, deployment.registryId);
 const officeApi = createOfficeApi({ store, registry, registryId: deployment.registryId, origin: origin.origin });
 
 const types = {

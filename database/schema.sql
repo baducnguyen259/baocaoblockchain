@@ -22,3 +22,37 @@ CREATE TABLE IF NOT EXISTS office_transcripts (
 );
 CREATE INDEX IF NOT EXISTS office_transcripts_wallet_idx
   ON office_transcripts (registry_id, wallet, created_at DESC);
+
+-- Dữ liệu học vụ được tách theo sổ, kể cả khi hai sổ dùng cùng mã sinh viên.
+CREATE TABLE IF NOT EXISTS campus_profiles (
+  registry_id text NOT NULL,
+  id text NOT NULL,
+  issuer text,
+  data jsonb NOT NULL,
+  username text,
+  password_hash text,
+  row_id bigint GENERATED ALWAYS AS IDENTITY,
+  PRIMARY KEY (registry_id, id),
+  UNIQUE (registry_id, username)
+);
+CREATE INDEX IF NOT EXISTS campus_student ON campus_profiles
+  (registry_id, (data->>'institution'), (data->>'studentId'));
+CREATE TABLE IF NOT EXISTS campus_edits (
+  registry_id text NOT NULL,
+  fp text NOT NULL,
+  previous text NOT NULL,
+  reason text,
+  operator text,
+  row_id bigint GENERATED ALWAYS AS IDENTITY,
+  PRIMARY KEY (registry_id, fp)
+);
+CREATE TABLE IF NOT EXISTS campus_pdf (
+  registry_id text NOT NULL,
+  digest text NOT NULL,
+  fingerprint text NOT NULL,
+  PRIMARY KEY (registry_id, digest)
+);
+CREATE TABLE IF NOT EXISTS campus_imports (
+  registry_id text PRIMARY KEY,
+  imported_at timestamptz NOT NULL DEFAULT now()
+);

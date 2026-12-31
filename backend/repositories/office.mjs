@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
+import { importCampus, postgresCampus } from "./campus.mjs";
 
 /** Băm mã phiên để lưu và tra cứu phiên trong PostgreSQL. */
 const hashToken = (token) => createHash("sha256").update(token).digest("hex");
@@ -13,18 +14,20 @@ const studentScope = parameter => `(${parameter}::jsonb IS NULL OR
 const encodeScope = scope => scope === null ? null : JSON.stringify(scope ?? []);
 
 /** Mở nhóm kết nối PostgreSQL và khởi tạo các bảng của Phòng đào tạo. */
-export async function openOfficeStore(connectionString) {
+export async function openOfficeStore(connectionString, registryId) {
   if (!connectionString) throw new Error("Cần cấu hình DATABASE_URL.");
   const db = new pg.Pool({ connectionString, connectionTimeoutMillis: 5000 });
   db.on("error", () => console.error("Kết nối PostgreSQL bị gián đoạn."));
   try {
     const schema = await readFile(new URL("../../database/schema.sql", import.meta.url), "utf8");
     await db.query(schema);
+    if (registryId) await importCampus(db, registryId);
   } catch (error) {
     await db.end();
     throw error;
   }
   return {
+    campus: registryId ? postgresCampus(db, registryId) : null,
     // Đóng nhóm kết nối khi dịch vụ dừng.
     close: () => db.end(),
     // Liệt kê tài khoản theo tên đăng nhập, loại trừ ví quản trị.

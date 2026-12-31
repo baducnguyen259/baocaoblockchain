@@ -7,7 +7,7 @@ import { hashPassword, OFFICE_USER } from "../services/password.mjs";
 export async function registrars(request, response, { store, registry, demoCookie }, staff, campus, assign) {
   const administrator = await registry.administrator();
   if (staff.wallet !== administrator) throw fail(403, "Chỉ Phòng đào tạo được cấp tài khoản giảng viên.");
-  const faculties = campus.faculties();
+  const faculties = await campus.faculties();
   if (request.method === "GET") return send(response, 200, { users: await store.registrars(administrator), faculties });
   const data = await readJson(request);
   const username = typeof data?.username === "string" ? data.username.trim().toLowerCase() : "";

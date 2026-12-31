@@ -34,7 +34,7 @@ export async function documents(request, response, { store, registry, registryId
   // POST /office/documents lưu các tệp ở trạng thái chờ để có thể đối soát sau khi ký giao dịch.
   if (method === "POST" && pathname === "/documents") {
     const files = validFiles(await readJson(request, 16 * 1024 * 1024), registryId);
-    if (staff.wallet !== await registry.administrator()) campus.checkStudents(staff, files);
+    if (staff.wallet !== await registry.administrator()) await campus.checkStudents(staff, files);
     await store.stage(registryId, staff, files);
     return send(response, 200, null);
   }
@@ -55,7 +55,7 @@ export async function documents(request, response, { store, registry, registryId
     // confirmed đếm số mã khớp ví, kể cả những mã đã được đối soát trước đó.
     return send(response, 200, { confirmed: issued.length });
   }
-  const scope = staff.wallet === await registry.administrator() ? null : campus.facultyStudents(staff.faculty);
+  const scope = staff.wallet === await registry.administrator() ? null : await campus.facultyStudents(staff.faculty);
   // GET /office/documents dùng cả thời điểm tạo và mã xác thực để phân trang khi nhiều hồ sơ cùng thời điểm.
   if (method === "GET" && pathname === "/documents") {
     const createdAt = searchParams.get("before");
