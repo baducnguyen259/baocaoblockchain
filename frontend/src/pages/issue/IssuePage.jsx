@@ -33,7 +33,7 @@ function courseRow(id, course, focus = false) {
     focus,
     code: course?.code ?? "",
     title: course?.title ?? "",
-    credits: course ? String(course.credits) : "",
+    credits: String(course?.credits ?? 2),
     original: Boolean(course),
     score: course?.scoreHundredths == null ? "" : String(course.scoreHundredths / 100),
     ungraded: course?.scoreHundredths === null,
