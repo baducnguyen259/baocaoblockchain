@@ -1,4 +1,4 @@
-import { Blocks, CheckCircle2, ChevronRight, Download, FileUp, GraduationCap, KeyRound, Search, ShieldCheck, UserPlus, UsersRound } from "lucide-react";
+import { Blocks, CheckCircle2, ChevronRight, Download, FileUp, GraduationCap, Search, UserPlus, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatEther } from "ethers";
 import { gpa, gradePointDetails } from "#shared/gpa.js";
@@ -13,7 +13,7 @@ import { CredentialFields } from "./auth/CredentialFields.jsx";
 
 const api = (path,data) => officeRequest("campus/" + path,data);
 const labels = { students:"Quản lý sinh viên", portal:"Cổng sinh viên", batch:"Xác minh lô & PDF",
-  approvals:"Đồng ký phát hành", explorer:"Giao dịch blockchain" };
+  explorer:"Giao dịch blockchain" };
 const fields = [...studentFields, {name:"className",label:"Lớp"}, {name:"faculty",label:"Khoa"},
   {name:"cohort",label:"Khóa học"}, {name:"username",label:"Tên đăng nhập sinh viên"}, {name:"password",label:"Mật khẩu mới"}];
 
@@ -165,49 +165,6 @@ function Students(props) {
   </>;
 }
 
-function Approvals({ chain, account, admin, run, writing }) {
-  const [dual,setDual] = useState(null);
-  const [queue,setQueue] = useState([]);
-  async function refresh() {
-    const enabled = await chain.dual();
-    setDual(enabled);
-    const list = [];
-    for (const item of await api("queue")) {
-      item.files.forEach(file => verifyDocumentContent(file,chain));
-      if (enabled && await chain.pending(item)) list.push(item);
-      else if (await chain.lookup(item.id)) await api("finalize",{ id:item.id });
-    }
-    setQueue(list);
-  }
-  useEffect(() => { if (chain.supportsDual) run(refresh); },[]);
-  if (!chain.supportsDual) return <p>Hợp đồng hiện tại chưa hỗ trợ đồng ký. Cần triển khai phiên bản mới.</p>;
-  return <section className="card">
-    <h2 className="flex items-center gap-2.5 [&_svg]:text-primary"><KeyRound/>{dual === null ? "Đang kiểm tra…" : dual ? "Yêu cầu hai ví" : "Đang dùng một ví"}</h2>
-    <p>Khi bật, mỗi lần cấp hoặc đính chính cần một ví đề xuất và một ví khác có quyền phát hành xác nhận. Đổi chế độ sẽ hủy các đề xuất đang chờ.</p>
-    <div className="flex flex-wrap items-center gap-3 [&_.primary]:w-auto max-[651px]:[&_.button]:flex-auto">
-      {admin && dual !== null && <button className="button primary" disabled={writing} onClick={() => {
-        if (confirm("Đổi chế độ và hủy các đề xuất đang chờ?")) run(async () => { await chain.policy(account,!dual); await refresh(); },true);
-      }}>{dual ? "Tắt" : "Bật"} đồng ký</button>}
-      <button className="button secondary" onClick={() => run(refresh)}>Làm mới</button>
-    </div>
-    <h3>Chờ chữ ký thứ hai · {queue.length}</h3>
-    {dual && !queue.length && <div className="empty-state"><ShieldCheck/><strong>Không có đề xuất chờ ký</strong></div>}
-    {queue.map(item => <article key={item.id}>
-      <p>Ví đề xuất · {item.issuer}</p>
-      {item.previous && <p>Thay thế {item.previous} · {item.reason}</p>}
-      {item.files.map(file => <details key={file.fingerprint}><summary>{file.transcript.studentName} · {file.transcript.studentId} · {file.transcript.term}</summary>
-        <p>{file.transcript.institution} · {file.transcript.program} · {file.fingerprint}</p>
-        <Courses file={file}/><button className="button secondary" onClick={() => downloadTranscript(file)}>Tải bản đề xuất</button></details>)}
-      <button disabled={writing || !account || account === item.issuer} className="button primary" onClick={() => run(async () => {
-        await chain.approve(account,item);
-        await api("finalize",{id:item.id});
-        await refresh();
-        return "Đã đồng ký và phát hành.";
-      },true)}>{account === item.issuer ? "Chờ ví khác ký" : "Xác nhận phát hành"}</button>
-    </article>)}
-  </section>;
-}
-
 function Explorer({ chain,run }) {
   const [page,setPage] = useState(null);
   const [search,setSearch] = useState("");
@@ -281,16 +238,14 @@ function Batch({ chain,run }) {
 }
 
 export function Campus(props) {
-  const {route, chain, setWriting} = props;
+  const {route, chain} = props;
   const [status,setStatus] = useState("");
-  async function run(action,write=false) {
-    if (write) setWriting(true);
+  async function run(action) {
     setStatus("Đang xử lý…");
     try { setStatus(await action() || ""); }
     catch (e) { setStatus(e.shortMessage || e.message); }
-    finally { if (write) setWriting(false); }
   }
-  const Panel = { portal:Students,students:Students,batch:Batch,approvals:Approvals,explorer:Explorer }[route];
+  const Panel = { portal:Students,students:Students,batch:Batch,explorer:Explorer }[route];
   return <section className="page campus wrap-anywhere" id={route}>
     <h1 className="min-[651px]:[.page:has(.student-exit)_&]:inline-block">{route === "students" && !props.manageStudents ? "Tra cứu sinh viên" : labels[route]}</h1>
     {status && <p className="rounded-[10px] bg-tint p-3" role="status">{status}</p>}

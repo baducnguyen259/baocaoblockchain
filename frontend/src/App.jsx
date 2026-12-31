@@ -77,10 +77,9 @@ export function App() {
 
   const showIssue = Boolean(staff && !staff.pending);
   const manageRegistrars = Boolean(showIssue && staff.wallet && staff.wallet === chain?.administrator);
-  const canSignAsAdmin = manageRegistrars && account === staff.wallet;
   const needsLogin = !staff && (requestedRoute === "wallet" || requestedRoute === "issue" || requestedRoute === "registrars" ||
-    (["students","approvals"].includes(requestedRoute) || (isLive && ["records","history"].includes(requestedRoute))));
-  const setup = staff?.pending && ["wallet", "issue", "registrars", "students", "approvals", "records", "history"].includes(requestedRoute);
+    (requestedRoute === "students" || (isLive && ["records","history"].includes(requestedRoute))));
+  const setup = staff?.pending && ["wallet", "issue", "registrars", "students", "records", "history"].includes(requestedRoute);
   const route = setup ? "wallet" : needsLogin ? "login" : requestedRoute === "registrars" && !manageRegistrars ? "verify" : requestedRoute;
   const networkLabel = chain
     ? `Đã kết nối · Chain ${chain.config.chainId}`
@@ -95,9 +94,9 @@ export function App() {
         walletError={officeError || walletError}
         walletMismatch={walletMismatch} onChooseWallet={() => handleConnectMetaMask(true)}
         onLogout={logout} onConnectMetaMask={() => handleConnectMetaMask()}>
-        {["students","portal","batch","approvals","explorer"].includes(route) &&
-          <Campus key={route} route={route} chain={chain} account={walletMismatch ? "" : account}
-            admin={canSignAsAdmin} manageStudents={manageRegistrars} writing={writing} setWriting={setWriting} onPrint={preparePrint} />}
+        {["students","portal","batch","explorer"].includes(route) &&
+          <Campus key={route} route={route} chain={chain}
+            manageStudents={manageRegistrars} onPrint={preparePrint} />}
         {route === "login" && <OfficeLogin navigate={setRoute} loading={staff === undefined} onLogin={(session) => {
           setStaff(session);
           setRoute("issue");

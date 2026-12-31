@@ -8,27 +8,33 @@ import { OFFICE_USER, hashPassword } from "../services/password.mjs";
 import { validFiles } from "./documents.mjs";
 import { transcriptPdf } from "../services/pdf.mjs";
 
+/** Băm dữ liệu bằng SHA-256 và trả về chuỗi thập lục phân. */
 const hash = value => createHash("sha256").update(value).digest("hex");
+/** Ghép trường và mã sinh viên để phân biệt các hồ sơ trùng mã ở hai trường. */
 const key = t => hash(JSON.stringify([t.institution,t.studentId]));
 const fields = ["institution","studentId","studentName","program","className","faculty","cohort"];
 
+/** Khởi tạo các chức năng quản lý hồ sơ, phiên sinh viên và bảng điểm cho một sổ. */
 export function createCampus({ registry, store, registryId, origin, demoCookie, campusPath }) {
   let db;
+  // Mở SQLite và tạo các bảng khi truy cập lần đầu, sau đó dùng lại kết nối.
   function database() {
     if (!db) {
       const dir = (demoCookie && process.env.DEMO_DATA_DIR) || fileURLToPath(new URL("../../database/", import.meta.url));
       db = new DatabaseSync(campusPath ?? resolve(dir, "campus-" + hash(registryId) + ".sqlite"));
       db.exec(`CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY, issuer TEXT, data TEXT, username TEXT UNIQUE, password_hash TEXT);
         CREATE TABLE IF NOT EXISTS pdf(digest TEXT PRIMARY KEY, fingerprint TEXT);
-        CREATE TABLE IF NOT EXISTS edits(fp TEXT PRIMARY KEY, previous TEXT, reason TEXT, operator TEXT);
-        CREATE TABLE IF NOT EXISTS proposals(id TEXT PRIMARY KEY, value TEXT);`);
+        CREATE TABLE IF NOT EXISTS edits(fp TEXT PRIMARY KEY, previous TEXT, reason TEXT, operator TEXT);`);
     }
     return db;
   }
   const sessions = new Map();
   const student = createSession({ origin, demoCookie: "student_" + hash(registryId).slice(0,12),
+    // Cho sinh viên dùng chung cơ chế đăng nhập mà không cần kiểm tra quyền phát hành trên chuỗi.
     registry: { canIssue: () => true }, store: {
+      // Tra thông tin đăng nhập của sinh viên và dùng mã hồ sơ để nhận diện phiên.
       credentials: name => database().prepare("SELECT id AS wallet,username,password_hash FROM profiles WHERE username=?").get(name),
+      // Xóa các phiên hết hạn rồi lưu phiên mới cùng giá trị băm mật khẩu hiện tại.
       login(token, user, until) {
         for (const [key,session] of sessions) if (session.until <= Date.now()) sessions.delete(key);
         sessions.set(token, { id: user.wallet, until, password: user.password_hash });
@@ -37,12 +43,14 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
     }
   });
 
+  // Lấy tên khoa từ hồ sơ sinh viên, bỏ tên trống và sắp xếp theo tiếng Việt.
   function faculties() {
     return database().prepare(`SELECT DISTINCT trim(json_extract(data,'$.faculty')) AS faculty
       FROM profiles WHERE trim(json_extract(data,'$.faculty')) <> ''`).all()
       .map(row => row.faculty).sort((a,b) => a.localeCompare(b,"vi"));
   }
 
+  // Trả về các cặp trường và mã sinh viên thuộc khoa được phân công.
   function facultyStudents(faculty) {
     if (!faculty) return [];
     return database().prepare(`SELECT json_extract(data,'$.institution') AS institution,
@@ -50,6 +58,7 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
       .all(faculty).map(row => [row.institution, row.studentId]);
   }
 
+  // Đối chiếu khoa, họ tên và chương trình đào tạo trước khi cho giảng viên nhập điểm.
   function checkStudents(staff, files) {
     const lookup = database().prepare(`SELECT data FROM profiles WHERE json_extract(data,'$.institution')=?
       AND json_extract(data,'$.studentId')=? ORDER BY rowid DESC LIMIT 1`);
@@ -61,6 +70,7 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
     }
   }
 
+  // Ghép hồ sơ với bảng điểm đã xác nhận và thông tin sửa điểm trong phạm vi người dùng được xem.
   async function directory(studentRow, teacher) {
     const rows = studentRow ? [studentRow] : db.prepare("SELECT data,username FROM profiles ORDER BY rowid").all();
     const people = new Map();
@@ -82,6 +92,7 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
     return [...people.values()];
   }
 
+  // Tìm bản sửa do cùng ví phát hành từ lúc cấp bản gốc đến khi thu hồi bản đó.
   async function issuedCorrection(previous, original) {
     const edits = db.prepare("SELECT fp FROM edits WHERE previous=? ORDER BY rowid").all(previous);
     for (const { fp } of edits) {
@@ -91,8 +102,10 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
     }
   }
 
+  // Xử lý các yêu cầu về hồ sơ và bảng điểm theo đường dẫn và quyền của người gọi.
   async function handle(req,res,staff,path) {
     database();
+    // Trả kết quả JSON với mã HTTP 200 cho yêu cầu hiện tại.
     const ok = value => send(res,200,value);
     if (req.method === "GET" && path === "corrections") {
       const previous = new URL(req.url, origin).searchParams.get("previous");
@@ -143,12 +156,6 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
       if (!admin && !staff.faculty) return ok([]);
       return ok(await directory(null, admin ? null : staff));
     }
-    if (req.method === "GET" && path === "queue") {
-      const proposals = db.prepare("SELECT value FROM proposals").all().map(row => JSON.parse(row.value));
-      if (admin) return ok(proposals);
-      const students = new Set(facultyStudents(staff.faculty).map(([institution,studentId]) => key({ institution,studentId })));
-      return ok(proposals.filter(item => item.issuer === issuer && item.files.every(file => students.has(key(file.transcript)))));
-    }
     if (req.method !== "POST") throw fail(404,"Không tìm thấy.");
     const data = await readJson(req,16*1024*1024);
     if (path === "profile") {
@@ -175,38 +182,20 @@ export function createCampus({ registry, store, registryId, origin, demoCookie, 
         .run(id,issuer,JSON.stringify(profile),username,password);
       return ok(null);
     }
-    if (path === "finalize") {
-      const row = db.prepare("SELECT value FROM proposals WHERE id=?").get(data.id);
-      if (!row) return ok(null);
-      const item = JSON.parse(row.value);
-      const fps = item.files.map(f => f.fingerprint);
-      for (const fp of fps) {
-        if ((await registry.record(fp)).issuer !== item.issuer) throw fail(409,"Chưa được xác nhận.");
-      }
-      await store.confirm(registryId,item.issuer,fps,item.files);
-      db.prepare("DELETE FROM proposals WHERE id=?").run(data.id);
-      return ok(null);
-    }
     if (path === "prepare") {
       const files = validFiles(data.files,registryId);
       if (!admin) checkStudents(staff,files);
-      if (!data.dual && !data.previous) return ok(null);
+      if (!data.previous) return ok(null);
       const id = files[0].fingerprint;
       if (BigInt((await registry.record(id)).issuer) !== 0n) throw fail(409,"Mã này đã phát hành.");
-      if (data.previous) {
-        if (files.length !== 1 || !data.reason?.trim() || data.reason.length > 500 ||
-          !/^0x[0-9a-f]{64}$/.test(data.previous)) throw fail(400,"Cần bản gốc và lý do đính chính.");
-        const original = await registry.record(data.previous);
-        if (original.issuer !== issuer || original.revokedAt) throw fail(409,"Bản gốc không còn hiệu lực hoặc khác ví phát hành.");
-        if (await issuedCorrection(data.previous, original)) {
-          throw fail(409,"Đã cấp bản mới. Vào Nhật ký để hoàn tất thu hồi bản cũ.");
-        }
-        db.prepare("INSERT OR IGNORE INTO edits VALUES(?,?,?,?)").run(id,data.previous,data.reason.trim(),staff.username);
+      if (files.length !== 1 || !data.reason?.trim() || data.reason.length > 500 ||
+        !/^0x[0-9a-f]{64}$/.test(data.previous)) throw fail(400,"Cần bản gốc và lý do đính chính.");
+      const original = await registry.record(data.previous);
+      if (original.issuer !== issuer || original.revokedAt) throw fail(409,"Bản gốc không còn hiệu lực hoặc khác ví phát hành.");
+      if (await issuedCorrection(data.previous, original)) {
+        throw fail(409,"Đã cấp bản mới. Vào Nhật ký để hoàn tất thu hồi bản cũ.");
       }
-      if (data.dual) {
-        const item = { id,issuer,files,previous:data.previous,reason:data.reason };
-        db.prepare("INSERT OR IGNORE INTO proposals VALUES(?,?)").run(id,JSON.stringify(item));
-      }
+      db.prepare("INSERT OR IGNORE INTO edits VALUES(?,?,?,?)").run(id,data.previous,data.reason.trim(),staff.username);
       return ok(null);
     }
     throw fail(404,"Không tìm thấy.");

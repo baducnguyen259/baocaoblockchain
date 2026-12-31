@@ -10,7 +10,9 @@ let registry;
 let registrar;
 let guest;
 let newIssuer;
+// Sinh mã xác thực ngẫu nhiên dài 32 byte cho mỗi lần thử phát hành.
 const newDigest = () => hexlify(randomBytes(32));
+// Tạo hàm kiểm tra tên lỗi mà hợp đồng trả về khi giao dịch bị từ chối.
 const isRevert = (name) => (error) => error.revert?.name === name;
 
 before(async () => {
@@ -129,23 +131,12 @@ test("issueWithStudent and issueBatch record digests with studentIdHash", async 
   );
 });
 
-test("dual control binds both wallets, every digest and the correction target", async () => {
+test("one authorized wallet can issue a batch and correct a transcript directly", async () => {
   const issuer = registry.connect(registrar);
   await (await registry.setIssuer(registrar.address,true)).wait();
-  await (await registry.setDualControl(true)).wait();
   const a = newDigest(), b = newDigest(), c = newDigest();
-  const batch = [[a,b],[ZeroHash,ZeroHash],ZeroHash];
-  await assert.rejects(issuer.issue.staticCall(a),isRevert("Unauthorized"));
-  await assert.rejects(issuer.issueBatch.staticCall(batch[0],batch[1]),isRevert("Unauthorized"));
-  await (await issuer.propose(...batch)).wait();
-  await assert.rejects(issuer.approve.staticCall(registrar.address,...batch),isRevert("Unauthorized"));
-  await assert.rejects(registry.approve.staticCall(registrar.address,[b,a],batch[1],ZeroHash),isRevert("Unauthorized"));
-  await (await registry.approve(registrar.address,...batch)).wait();
+  await (await issuer.issueBatch([a,b],[ZeroHash,ZeroHash])).wait();
   assert.equal((await registry.records(b)).issuer,registrar.address);
-  await assert.rejects(registry.approve.staticCall(registrar.address,...batch),isRevert("Unauthorized"));
-  await assert.rejects(issuer.replace.staticCall(a,c,ZeroHash),isRevert("Unauthorized"));
-  await (await issuer.propose([c],[ZeroHash],a)).wait();
-  await (await registry.approve(registrar.address,[c],[ZeroHash],a)).wait();
+  await (await issuer.replace(a,c,ZeroHash)).wait();
   assert.equal(await registry.replacements(a),c);
-  await (await registry.setDualControl(false)).wait();
 });

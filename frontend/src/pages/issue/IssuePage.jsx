@@ -228,7 +228,7 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
     setStatus({ text: chain.isLive ? "Đang lưu hồ sơ vào kho phòng đào tạo…" : "Đang gửi giao dịch…" });
     let staged = !chain.isLive;
     try {
-      if (await prepare([file],correctionDigest,setStatus)) return;
+      await prepare([file],correctionDigest);
       staged = true;
       if (chain.isLive) setStatus({ text: "Đã lưu hồ sơ. Đang chuẩn bị giao dịch…" });
       const { record, saved, pendingRevocation } = await issueDocument(chain, account, file, correctionDigest,
@@ -257,19 +257,10 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
     }
   }
 
-  async function prepare(files, previous, report) {
-    const dual = await chain.dual();
+  async function prepare(files, previous) {
     if (previous && !reason.trim()) throw new Error("Hãy nhập lý do đính chính.");
     await stageDocuments(chain,files);
-    if (!chain.isLive || dual || previous) await officeRequest("campus/prepare",{ files, previous, reason:previous ? reason : "", dual });
-    if (!dual) return false;
-    await chain.propose(account,files,previous);
-    setIssued(null);
-    setIssuedTerms([]);
-    pending.current = null;
-    if (previous) closeCorrection();
-    report({ text:"Đã ký lần một. Cần ví khác xác nhận trong mục Đồng ký.", tone:"good" });
-    return true;
+    if (!chain.isLive || previous) await officeRequest("campus/prepare",{ files, previous, reason:previous ? reason : "" });
   }
 
   async function issueBatch(files, report, onSuccess) {
@@ -286,7 +277,7 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
       : `Đang phát hành ${files.length} bảng điểm trong 1 giao dịch…` });
     let staged = !chain.isLive;
     try {
-      if (await prepare(files,null,report)) return;
+      await prepare(files,null);
       staged = true;
       if (chain.isLive) report({ text: "Đã lưu hồ sơ. Đang chuẩn bị giao dịch…" });
       const saved = await issueDocuments(chain, account, files, () =>

@@ -1,4 +1,3 @@
-import { hashStudentId } from "#shared/transcript.js";
 import { BrowserProvider, Contract, getAddress, JsonRpcProvider, ZeroAddress, ZeroHash } from "ethers";
 import { SEPOLIA_CHAIN_ID } from "#shared/sepolia.js";
 import { appBaseUrl } from "../utils/format.js";
@@ -145,9 +144,6 @@ function buildChain(config, administrator, registry, provider, send) {
   const nativeReplace = registry.interface.hasFunction("replace");
   const twoStepCorrection = isLive && !nativeReplace && registry.interface.hasFunction("revoke");
   const supportsIssuerNames = registry.interface.hasFunction("setIssuerName");
-  function args(files, previous) {
-    return [files.map(f => f.fingerprint), files.map(f => isLive ? ZeroHash : hashStudentId(f.transcript.studentId, config.registryId)), previous || ZeroHash];
-  }
   async function readRecord(fingerprint, record, links) {
     let replacement = null;
     if (nativeReplace && record.revokedAt) replacement = await registry.replacements(fingerprint);
@@ -167,14 +163,6 @@ function buildChain(config, administrator, registry, provider, send) {
     supportsCorrections: nativeReplace || twoStepCorrection,
     twoStepCorrection,
     supportsIssuerNames,
-    supportsDual: registry.interface.hasFunction("dualControl"),
-    dual: () => registry.interface.hasFunction("dualControl") && registry.dualControl(),
-    policy: (account, enabled) => send(account, c => c.setDualControl(enabled)),
-    propose: (account, files, previous) => send(account, c => c.propose(...args(files,previous))),
-    async pending({ issuer, files, previous }) {
-      return registry.pending(await registry.proposalKey(issuer,...args(files,previous)));
-    },
-    approve: (account, item) => send(account, c => c.approve(item.issuer,...args(item.files,item.previous))),
     async explorer(end) {
       const last = end ?? await provider.getBlockNumber();
       const start = Math.max(config.deploymentBlock,last-499);

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Archive, Blocks, BookOpenCheck, ChevronRight, FileCheck2, Files, GraduationCap,
-  Landmark, LogIn, LogOut, Menu, Moon, NotebookPen, ScrollText, Signature, Sun,
+  Landmark, LogIn, LogOut, Menu, Moon, NotebookPen, ScrollText, Sun,
   UserRoundCog, UsersRound, Wallet, X } from "lucide-react";
 import { Feedback } from "../ui/Ui.jsx";
 const tool = "inline-flex size-11 items-center justify-center rounded-[10px] text-muted hover:bg-soft hover:text-primary";
@@ -14,7 +14,6 @@ const groups = [
     ["issue", "Phát hành", NotebookPen],
     ["students", "Sinh viên", UsersRound],
     ["records", "Hồ sơ", Archive],
-    ["approvals", "Đồng ký", Signature],
     ["registrars", "Giảng viên", UserRoundCog]
   ]],
   ["Tra cứu", [
@@ -40,7 +39,7 @@ export function AppShell({ route, onRouteChange, showIssue, manageRegistrars, ne
   const [open, setOpen] = useState(false);
   const login = route === "login";
   const visible = { login: !staff, wallet: staff?.pending, issue: showIssue, students: showIssue, records: isLive && showIssue,
-    approvals: showIssue, registrars: manageRegistrars, portal: true, verify: true, batch: true,
+    registrars: manageRegistrars, portal: true, verify: true, batch: true,
     explorer: true, history: !isLive || showIssue };
   const [group, items] = groups.find(([, list]) => list.some(([id]) => id === route));
   const title = items.find(([id]) => id === route)[1];

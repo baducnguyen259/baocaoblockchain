@@ -27,6 +27,7 @@ contract TranscriptRegistry {
     event TranscriptReplaced(bytes32 indexed previousDigest, bytes32 indexed replacementDigest);
     event IssuerNameUpdated(address indexed issuer, string name);
 
+    /// Gán mã sổ và cấp quyền quản trị, phát hành cho ví triển khai hợp đồng.
     constructor(bytes32 instanceId) {
         if (instanceId == bytes32(0)) revert InvalidValue();
         administrator = msg.sender;
@@ -35,6 +36,7 @@ contract TranscriptRegistry {
         emit IssuerUpdated(msg.sender, true);
     }
 
+    /// Cho phép quản trị viên cấp hoặc gỡ quyền phát hành của ví khác.
     function setIssuer(address issuer, bool allowed) external {
         if (msg.sender != administrator) revert Unauthorized();
         if (issuer == address(0) || issuer == administrator) revert InvalidValue();
@@ -42,58 +44,12 @@ contract TranscriptRegistry {
         emit IssuerUpdated(issuer, allowed);
     }
 
-    bool public dualControl;
-    uint256 public policyVersion;
-    mapping(bytes32 => bool) public pending;
-    event PolicyChanged(bool enabled);
-    event Proposed(bytes32 indexed proposal, address indexed issuer);
-    event Approved(bytes32 indexed proposal, address indexed approver);
-
-    function setDualControl(bool enabled) external {
-        if (msg.sender != administrator) revert Unauthorized();
-        dualControl = enabled;
-        policyVersion++;
-        emit PolicyChanged(enabled);
-    }
-
-    function proposalKey(address issuer, bytes32[] calldata digests, bytes32[] calldata students, bytes32 previous)
-        public view returns (bytes32)
-    {
-        return keccak256(abi.encode(policyVersion, issuer, digests, students, previous));
-    }
-
-    function propose(bytes32[] calldata digests, bytes32[] calldata students, bytes32 previous) external {
-        if (!dualControl || !authorizedIssuers[msg.sender]) revert Unauthorized();
-        if (digests.length == 0 || digests.length != students.length ||
-            (previous != bytes32(0) && digests.length != 1)) revert InvalidValue();
-        bytes32 key = proposalKey(msg.sender, digests, students, previous);
-        pending[key] = true;
-        emit Proposed(key, msg.sender);
-    }
-
-    function approve(address issuer, bytes32[] calldata digests, bytes32[] calldata students, bytes32 previous) external {
-        bytes32 key = proposalKey(issuer, digests, students, previous);
-        if (!dualControl || !pending[key] || issuer == msg.sender ||
-            !authorizedIssuers[issuer] || !authorizedIssuers[msg.sender]) revert Unauthorized();
-        delete pending[key];
-        if (previous != bytes32(0)) {
-            Record storage old = records[previous];
-            if (old.issuer != issuer || old.revokedAt != 0) revert InvalidValue();
-            old.revokedAt = uint64(block.timestamp);
-            replacements[previous] = digests[0];
-            emit TranscriptRevoked(previous, msg.sender);
-            emit TranscriptReplaced(previous, digests[0]);
-        }
-        for (uint256 i; i < digests.length; i++) {
-            _record(issuer, digests[i], students[i]);
-        }
-        emit Approved(key, msg.sender);
-    }
-
+    /// Phát hành một bảng điểm không kèm mã băm sinh viên.
     function issue(bytes32 digest) external {
         _issue(digest, bytes32(0));
     }
 
+    /// Cho phép quản trị viên đặt tên hiển thị cho ví đang có quyền phát hành.
     function setIssuerName(address issuer, string calldata name) external {
         if (msg.sender != administrator) revert Unauthorized();
         if (!authorizedIssuers[issuer] || bytes(name).length > 240) revert InvalidValue();
@@ -101,6 +57,7 @@ contract TranscriptRegistry {
         emit IssuerNameUpdated(issuer, name);
     }
 
+    /// Cho phép ví phát hành cấp bản thay thế và thu hồi bản gốc trong cùng giao dịch.
     function replace(bytes32 previousDigest, bytes32 replacementDigest, bytes32 studentIdHash) external {
         Record storage previous = records[previousDigest];
         if (previous.issuer == address(0)) revert RecordNotFound();
@@ -113,12 +70,14 @@ contract TranscriptRegistry {
         emit TranscriptReplaced(previousDigest, replacementDigest);
     }
 
+    /// Phát hành một bảng điểm và đưa mã băm sinh viên vào sự kiện phát hành.
     function issueWithStudent(bytes32 digest, bytes32 studentIdHash) external {
         _issue(digest, studentIdHash);
     }
 
+    /// Ghi cả lô với cùng thời điểm phát hành và hủy giao dịch nếu có mã không hợp lệ hoặc trùng.
     function issueBatch(bytes32[] calldata digests, bytes32[] calldata studentIdHashes) external {
-        if (dualControl || !authorizedIssuers[msg.sender]) revert Unauthorized();
+        if (!authorizedIssuers[msg.sender]) revert Unauthorized();
         if (digests.length == 0 || digests.length != studentIdHashes.length) revert InvalidValue();
         uint64 timestamp = uint64(block.timestamp);
         for (uint256 i = 0; i < digests.length; i++) {
@@ -130,19 +89,17 @@ contract TranscriptRegistry {
         }
     }
 
+    /// Kiểm tra quyền và mã bảng điểm trước khi ghi nhận người phát hành.
     function _issue(bytes32 digest, bytes32 studentIdHash) internal {
-        if (dualControl || !authorizedIssuers[msg.sender]) revert Unauthorized();
-        _record(msg.sender, digest, studentIdHash);
-    }
-
-    function _record(address issuer, bytes32 digest, bytes32 studentIdHash) internal {
+        if (!authorizedIssuers[msg.sender]) revert Unauthorized();
         if (digest == bytes32(0)) revert InvalidValue();
         if (records[digest].issuer != address(0)) revert AlreadyIssued();
 
-        records[digest] = Record(issuer, uint64(block.timestamp), 0);
-        emit TranscriptIssued(digest, issuer, studentIdHash);
+        records[digest] = Record(msg.sender, uint64(block.timestamp), 0);
+        emit TranscriptIssued(digest, msg.sender, studentIdHash);
     }
 
+    /// Cho phép quản trị viên hoặc ví phát hành còn quyền thu hồi bảng điểm một lần.
     function revoke(bytes32 digest) external {
         Record storage record = records[digest];
         if (record.issuer == address(0)) revert RecordNotFound();

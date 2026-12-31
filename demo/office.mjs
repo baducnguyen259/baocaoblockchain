@@ -12,6 +12,7 @@ const readMethods = new Set([
   "eth_maxPriorityFeePerGas", "net_version"
 ]);
 
+/** Khởi tạo tài khoản, phiên đăng nhập và các API dùng sổ demo. */
 export async function createDemoOffice({ registry, ledger, registryId, signers, origin, rpcUrl }) {
   const cookie = `demo_session_${registryId.slice(2, 14)}`;
   const users = ledger.users;
@@ -24,6 +25,7 @@ export async function createDemoOffice({ registry, ledger, registryId, signers, 
   }
 
   const store = {
+    // Chỉ lấy tệp thuộc sổ yêu cầu và đã có ví phát hành trên chuỗi.
     async confirmed(id) {
       const files = [];
       for (const file of ledger.documents.values()) {
@@ -33,29 +35,33 @@ export async function createDemoOffice({ registry, ledger, registryId, signers, 
       }
       return files;
     },
-    confirm(id, wallet, fingerprints, files) {
-      for (const file of files) ledger.documents.set(file.fingerprint, file);
-    },
+    // Tra tài khoản demo theo tên đăng nhập.
     credentials: (username) => users.get(username),
+    // Lưu danh tính, ví và hạn dùng của phiên trong bộ nhớ.
     login(token, { username, wallet }, expiresAt) {
       sessions.set(token, { staff: { username, wallet }, expiresAt });
       return true;
     },
+    // Đọc khoa hiện tại của người dùng và xóa phiên nếu đã hết hạn.
     session(token) {
       const entry = sessions.get(token);
       if (entry?.expiresAt > Date.now()) return { ...entry.staff, faculty: users.get(entry.staff.username)?.faculty };
       sessions.delete(token);
       return null;
     },
+    // Xóa phiên demo khi đăng xuất.
     logout: (token) => sessions.delete(token),
+    // Liệt kê tên, ví và khoa của các tài khoản ngoài tài khoản quản trị.
     registrars: (admin) => [...users.values()].filter(({ wallet }) => wallet !== admin)
       .map(({ username, wallet, faculty }) => ({ username, wallet, faculty })),
+    // Cập nhật khoa của giảng viên nếu khoa cũ còn khớp với yêu cầu.
     assignFaculty(username, faculty, admin, previous) {
       const user = users.get(username);
       if (!user || user.wallet === admin || (user.faculty ?? null) !== previous) return false;
       users.set(username, { ...user, faculty });
       return true;
     },
+    // Tạo tài khoản giảng viên với một ví thử nghiệm chưa sử dụng.
     createRegistrar(username, passwordHash, faculty) {
       if (users.has(username)) return null;
       if (!available.length) throw Object.assign(new Error("Đã dùng hết ví giảng viên của phiên demo."), { status: 409 });
@@ -66,12 +72,13 @@ export async function createDemoOffice({ registry, ledger, registryId, signers, 
   };
   const options = {
     store, registryId, origin, demoCookie: cookie,
+    // Đọc bản ghi, ví quản trị và quyền phát hành trực tiếp từ hợp đồng demo.
     registry: { record: fp => registry.records(fp), administrator: () => registry.administrator(), canIssue: (wallet) => registry.authorizedIssuers(wallet) }
   };
   const campus = createCampus(options);
   const api = createOfficeApi(options, campus);
 
-  // Hardhat unlocks its test wallets. Only forward writes by the signed-in wallet.
+  // Chỉ chuyển giao dịch ghi từ ví của phiên đăng nhập vì Hardhat mở khóa sẵn các ví thử nghiệm.
   async function rpc(request, response) {
     try {
       if (request.method !== "POST") return response.writeHead(405).end();
@@ -94,5 +101,6 @@ export async function createDemoOffice({ registry, ledger, registryId, signers, 
       response.writeHead(error.status ?? 503).end();
     }
   }
+  // Tra nhân viên hiện tại bằng mã phiên trong cookie của yêu cầu.
   return { api, rpc, campus, currentStaff: request => store.session(sessionToken(request,cookie)) };
 }
