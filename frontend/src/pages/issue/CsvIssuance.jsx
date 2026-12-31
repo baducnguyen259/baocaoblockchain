@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import csvTemplate from "./bang-diem-mau.csv?raw";
 import { createDocument } from "#shared/transcript.js";
 import { studentKey } from "../../services/issuance.js";
 import { fillCsvIdentity, missingCsvIdentityFields, parseTranscriptCsv } from "../../utils/csv.js";
@@ -77,14 +76,7 @@ export function CsvIssuance({ chain, writing, permission, correction, issueBatch
       <div className="card-header">
         <h2 id="batch-title">Phát hành hàng loạt (CSV)</h2>
       </div>
-      <p className="mb-3 text-sm text-muted">
-        Môn 2, 3, 4 tín chỉ lần lượt nhập 1, 2, 3 điểm thành phần (regular1–regular3). Để trống ô dư.
-        Nhập điểm cuối kỳ vào finalExam. Dùng dấu chấm thập phân, ví dụ 7.5.
-        Tổng kết = 30% trung bình thành phần làm tròn lên 1 chữ số thập phân + 70% điểm cuối kỳ.
-      </p>
       <div className="batch-controls">
-        <a className="button secondary compact" download="bang-diem-mau.csv"
-          href={`data:text/csv;charset=utf-8,%EF%BB%BF${encodeURIComponent(csvTemplate.trim())}`}>Tải CSV mẫu</a>
         <label className="button secondary compact batch-upload">
           Chọn tệp CSV
           <input type="file" accept=".csv,text/csv" className="sr-only" disabled={!chain || writing}
