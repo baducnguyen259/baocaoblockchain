@@ -58,6 +58,12 @@ Nếu dùng PowerShell trước 7.5, bỏ `-DateKind String`. Các biến còn l
 3. Gửi từng yêu cầu bằng **Send**. Đặt `fingerprint` từ tệp, `previous` từ bản gốc, `code` và `secret` từ phản hồi tạo liên kết. Với phân trang, nhập `before` đã mã hóa URL và `cursor` từ hàng cuối. Với `digest`, dùng mã SHA-256 của PDF. Với ví, đặt `wallet` trước rồi bổ sung `signature` sau khi ký.
 4. Dùng **Tests** của từng yêu cầu để kiểm tra mã HTTP thành công. Kiểm tra nội dung để phân biệt kết quả rỗng, ví đang chờ và giao dịch đã xác nhận.
 
+## Lưu trữ và sao lưu
+
+- Khi khởi động máy chủ Sepolia, hệ thống nhập hồ sơ, thông tin đính chính và mã PDF từ tệp SQLite của đúng sổ vào PostgreSQL. Bảng `campus_imports` ghi nhận lần nhập thành công. SQLite gốc được giữ nguyên. Dừng máy chủ cũ trước khi chuyển để tránh ghi song song.
+- Sao lưu PostgreSQL cùng thư mục `database/shares/` chứa bản mã chia sẻ. Nếu đặt `TRANSCRIPT_SHARE_DIR`, sao lưu thư mục đó. Ở đường dẫn mặc định, các tệp từ thư mục tạm cũ được sao chép khi khởi động, không ghi đè trạng thái đã có. Khi đổi đường dẫn, sao chép cả thư mục đang dùng trước khi khởi động lại.
+- Hardhat tiếp tục dùng SQLite cục bộ. Sao lưu cả thư mục `database/demo/` và tệp `database/campus-*.sqlite` tương ứng với sổ demo khi máy chủ đã dừng.
+
 ## Quy ước và lỗi
 
 - Các yêu cầu ghi dưới `/office` cần header `Origin` khớp máy chủ, kể cả đăng nhập. Mỗi thân JSON cần đúng `Content-Type: application/json`, không thêm charset. Mặc định giới hạn 8 KiB khi đọc JSON, ngoại lệ ghi ở từng phần. Nhóm chia sẻ giới hạn 257 KiB.

@@ -1,8 +1,9 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import { readFileSync, writeFileSync, renameSync } from "node:fs";
+import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { digestDocument, MAX_FILE_BYTES, parseDocument } from "#shared/transcript.js";
 import { isShareCode } from "#shared/shareCode.js";
 import { send } from "../middlewares/http.mjs";
@@ -11,7 +12,23 @@ const day = 24 * 60 * 60 * 1000;
 // Keep the storage key of shares created before the directory migration.
 const storageId = new URL("../../scripts/transcript-sharing.mjs", import.meta.url).href;
 const projectKey = createHash("sha256").update(storageId).digest("hex").slice(0, 16);
-const directory = join(tmpdir(), `transcript-shares-${projectKey}`);
+const directory = process.env.TRANSCRIPT_SHARE_DIR || fileURLToPath(new URL("../../database/shares/", import.meta.url));
+
+// Giữ mã chia sẻ cũ khi nâng cấp và không ghi đè lượt xem hay trạng thái thu hồi đã lưu.
+export function importShares(source, destination) {
+  if (!existsSync(source)) return;
+  mkdirSync(destination, { recursive:true, mode:0o700 });
+  for (const entry of readdirSync(source, { withFileTypes:true })) {
+    if (!entry.isFile() || !/^[a-f0-9]{64}\.json$/.test(entry.name)) continue;
+    try {
+      copyFileSync(join(source,entry.name), join(destination,entry.name), constants.COPYFILE_EXCL);
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
+  }
+}
+
+if (!process.env.TRANSCRIPT_SHARE_DIR) importShares(join(tmpdir(), `transcript-shares-${projectKey}`), directory);
 
 /** Dùng giá trị băm SHA-256 làm tên tệp để tránh lộ mã chia sẻ trong đường dẫn lưu trữ. */
 function sharePath(code) {
@@ -25,7 +42,7 @@ function shareKey(code) {
 }
 
 /**
- * Xử lý hai API POST dưới /transcript-sharing. Người có mã chia sẻ có thể đọc
+ * Xử lý các API POST dưới /transcript-sharing. Người có mã chia sẻ có thể đọc
  * bảng điểm trong thời hạn đã chọn mà không cần đăng nhập vào tài khoản phòng đào tạo.
  * Việc kiểm tra trạng thái phát hành và thu hồi trên blockchain diễn ra riêng.
  */

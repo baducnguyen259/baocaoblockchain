@@ -6,6 +6,7 @@ cache/
 .env.local
 frontend/public/deployment.json
 database/demo/
+database/shares/
 database/*.sqlite*
 /.agents/
 /output/
