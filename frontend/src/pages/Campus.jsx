@@ -1,7 +1,7 @@
 import { Blocks, CheckCircle2, ChevronRight, Download, FileUp, GraduationCap, Search, UserPlus, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatEther } from "ethers";
-import { gpa, gradePointDetails } from "#shared/gpa.js";
+import { gpa, gradePointDetails, hasConflictingTerms } from "#shared/gpa.js";
 import { gradeSummary } from "#shared/transcript.js";
 import { compareAcademicTerms } from "#shared/academicTerms.js";
 import { officeRequest } from "../services/office.js";
@@ -59,7 +59,8 @@ function Results({ person, chain, onPrint }) {
     return () => { current = false; };
   },[person,chain]);
   const active = rows.filter(row => !row.record.revokedAt);
-  const courses = active.flatMap(row => row.file.transcript.courses);
+  const conflict = hasConflictingTerms(active);
+  const courses = conflict ? [] : active.flatMap(row => row.file.transcript.courses);
   const { average } = gradeSummary(courses);
   const { value,rank } = gradePointDetails(courses);
   return <section className="card student-results clear-both">
@@ -67,11 +68,12 @@ function Results({ person, chain, onPrint }) {
       <GraduationCap className="size-12 rounded-[14px] bg-tint p-[9px] text-primary"/>
       <div><h2>{person.studentName} · {person.studentId}</h2>
         <p>{[person.institution,person.program,person.faculty,person.className,person.cohort].filter(Boolean).join(" · ")}</p></div>
-      {active.length > 0 && <button className="button secondary" onClick={() => onPrint(active).catch(e => setError(e.message))}>In các kỳ còn hiệu lực</button>}
+      {!conflict && active.length > 0 && <button className="button secondary" onClick={() => onPrint(active).catch(e => setError(e.message))}>In các kỳ còn hiệu lực</button>}
     </div>
     {error && <p role="alert">{error}</p>}
     {!person.files.length && <p>Chưa có bảng điểm đã xác nhận.</p>}
-    {active.length > 0 && <>
+    {conflict && <p role="alert" className="text-error">Có nhiều bản cùng kỳ hoặc bản gốc chưa được thu hồi sau đính chính. Tạm dừng tính điểm tích lũy và in chung. Vui lòng liên hệ Phòng đào tạo để kiểm tra.</p>}
+    {!conflict && active.length > 0 && <>
       <dl className="cumulative">
         <div><dt>Trung bình hệ 10</dt><dd>{average?.toFixed(2) ?? "—"}</dd></div>
         <div><dt>GPA tích lũy hệ 4</dt><dd>{value?.toFixed(2) ?? "—"}</dd></div>

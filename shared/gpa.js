@@ -1,4 +1,12 @@
 import { gradeSummary } from "./transcript.js";
+import { academicTermKey } from "./academicTerms.js";
+
+// Phát hiện kỳ bị lặp hoặc bản đính chính vẫn tồn tại song song với bản gốc còn hiệu lực.
+export function hasConflictingTerms(active) {
+  const fingerprints = new Set(active.map(row => row.file.fingerprint));
+  const terms = new Set(active.map(row => academicTermKey(row.file.transcript.term)));
+  return terms.size !== active.length || active.some(row => row.edit?.previous && fingerprints.has(row.edit.previous));
+}
 
 /** Quy đổi điểm từng môn sang hệ 4, tính trung bình theo tín chỉ và xếp loại. */
 export function gradePointDetails(courses) {

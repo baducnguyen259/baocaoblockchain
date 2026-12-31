@@ -1,6 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cumulativeGpa4, gpa } from "../shared/gpa.js";
+import { cumulativeGpa4, gpa, hasConflictingTerms } from "../shared/gpa.js";
+
+test("Chặn cộng trùng khi hai bản còn hiệu lực, kể cả khi sửa tên học kỳ", () => {
+  const old = { file: { fingerprint:"old", transcript:{ term:"HK1" } } };
+  const next = { file: { fingerprint:"new", transcript:{ term:"HK2" } }, edit:{ previous:"old" } };
+  assert.equal(hasConflictingTerms([old, next]), true);
+  assert.equal(hasConflictingTerms([next]), false);
+  assert.equal(hasConflictingTerms([old, { file:next.file }]), false);
+  assert.equal(hasConflictingTerms([old, { file:{ transcript:{ term:"HK1" } } }]), true);
+});
 
 test("GPA includes zero and uses graded credits only", () => {
   // Tạo học phần mẫu với điểm và số tín chỉ để kiểm tra cách tính GPA.
