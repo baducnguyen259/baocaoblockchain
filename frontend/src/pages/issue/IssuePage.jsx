@@ -208,7 +208,7 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
             setIssued(null);
             setIssuedTerms(files);
             pending.current = null;
-          });
+          }, true);
         } finally {
           setIssuing(false);
         }
@@ -267,7 +267,7 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
     if (!chain.isLive || previous) await officeRequest("campus/prepare",{ files, previous, reason:previous ? reason : "" });
   }
 
-  async function issueBatch(files, report, onSuccess) {
+  async function issueBatch(files, report, onSuccess, printAfterIssue = false) {
     if (!chain || writing || !permission?.allowed || !files.length) return;
     const groups = Map.groupBy(files, studentKey);
     try {
@@ -291,10 +291,10 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
         ? { text: chain.isLive ? `Đã phát hành ${files.length} bảng điểm. Vào Hồ sơ để đối soát với blockchain.`
           : `Đã phát hành ${files.length} bảng điểm. Nếu link thiếu chi tiết, hãy dùng tệp JSON tương ứng.` }
         : { text: groups.size === 1 && files.length > 1
-          ? `Đã phát hành ${files.length} học kỳ trong một giao dịch. Bạn có thể in lại PDF bên dưới.`
+          ? `Đã phát hành ${files.length} học kỳ trong một giao dịch. Bạn có thể in PDF bên dưới.`
           : `Đã phát hành thành công ${files.length} bảng điểm!`, tone: "good" });
       onIssued();
-      if (groups.size === 1 && files.length > 1) await printIssued(files, report);
+      if (printAfterIssue && groups.size === 1 && files.length > 1) await printIssued(files, report);
     } catch (error) {
       report({ text: staged ? "Chưa xác nhận được giao dịch hàng loạt. Kiểm tra ví hoặc kết nối và thử lại."
         : error.message, tone: "bad" });
@@ -471,8 +471,6 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
                 ))}
               </div>
             </section>
-            <CsvIssuance chain={chain} writing={writing} permission={permission} correction={correction}
-              issueBatch={issueBatch} printIssued={printIssued} onPrintReady={onPrintReady} />
           </div>
 
           <aside className="form-stack min-[1001px]:sticky min-[1001px]:top-[18px] has-[#issued-actions]:static! min-[621px]:max-[1001px]:grid-cols-[minmax(0,1fr)_minmax(0,.7fr)] min-[621px]:max-[1001px]:items-start">
@@ -530,6 +528,8 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
           </aside>
         </div>
       </form>
+      <CsvIssuance chain={chain} writing={writing} permission={permission} correction={correction}
+        issueBatch={issueBatch} />
     </section>
   );
 }

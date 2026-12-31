@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { compareAcademicTerms } from "#shared/academicTerms.js";
 import { createDocument } from "#shared/transcript.js";
 import { studentKey } from "../../services/issuance.js";
 import { fillCsvIdentity, missingCsvIdentityFields, parseTranscriptCsv } from "../../utils/csv.js";
@@ -9,7 +10,66 @@ import { TranscriptShare } from "../../components/ui/TranscriptShare.jsx";
 import { copyVerificationLink, IssuedSet } from "./IssuedSet.jsx";
 import { studentFields } from "./studentFields.js";
 
-export function CsvIssuance({ chain, writing, permission, correction, issueBatch, printIssued, onPrintReady }) {
+const PdfPreview = lazy(() => import("./PdfPreview.jsx"));
+
+function StudentPreview({ files, issued, chain, canExport }) {
+  const [excluded, setExcluded] = useState([]);
+  const selected = useMemo(() => files.filter(file => !excluded.includes(file.fingerprint)), [files, excluded]);
+  const { studentId, studentName, program } = files[0].transcript;
+  const all = selected.length === files.length;
+  return <>
+    <div className="grid items-start gap-4 min-[761px]:grid-cols-[minmax(210px,25%)_minmax(0,1fr)]">
+      <div className="min-w-0 wrap-anywhere">
+        <strong className="block text-lg">{studentName}</strong>
+        <p className="text-sm text-muted">{studentId} · {program}</p>
+        <div className="mt-4 flex items-center justify-between gap-2 border-y py-2 text-sm">
+          <strong>Chọn kỳ in ({selected.length}/{files.length})</strong>
+          <button type="button" className="font-semibold text-deep hover:underline"
+            onClick={() => setExcluded(all ? files.map(f => f.fingerprint) : [])}>{all ? "Bỏ chọn hết" : "Chọn tất cả"}</button>
+        </div>
+        <div className="mt-2 grid max-h-[53vh] gap-1 overflow-auto max-[761px]:max-h-44">
+          {files.map(({ fingerprint, transcript }) => {
+            const checked = !excluded.includes(fingerprint);
+            return <label key={fingerprint} className="flex cursor-pointer items-center gap-3 rounded-lg p-3 hover:bg-soft has-checked:bg-tint">
+              <input className="size-4 shrink-0 accent-primary" type="checkbox" checked={checked}
+                onChange={() => setExcluded(checked ? [...excluded, fingerprint] : excluded.filter(id => id !== fingerprint))}/>
+              <span className="flex-1">{transcript.term}</span>
+              <small className="text-muted">{transcript.courses.length} môn</small>
+            </label>;
+          })}
+        </div>
+      </div>
+      <div className="min-w-0 overflow-hidden rounded-xl border bg-soft">
+        {selected.length ? <Suspense fallback={<p className="p-5" role="status">Đang tải trình xem PDF…</p>}>
+          <PdfPreview key={issued + selected.map(f => f.fingerprint).join()} files={selected}
+            chain={chain} issued={issued} canExport={canExport}/>
+        </Suspense> : <p className="p-8 text-center text-muted">Chọn ít nhất một học kỳ để xem trước PDF.</p>}
+      </div>
+    </div>
+    {selected.map(({ fingerprint, transcript }) => (
+      <details key={fingerprint} className="mt-3 border-t pt-3">
+        <summary className="cursor-pointer text-deep">Chi tiết điểm · {transcript.term}</summary>
+        <div className="table-scroll">
+          <table aria-label={`Học phần ${transcript.term}`}>
+            <thead><tr><th>Mã</th><th>Học phần</th><th>Tín chỉ</th><th>Thành phần</th><th>TB TP</th><th>Cuối kỳ</th><th>Tổng kết</th></tr></thead>
+            <tbody>
+              {transcript.courses.map((course) => (
+                <tr key={course.code}>
+                  <td>{course.code}</td><td>{course.title}</td><td>{course.credits}</td>
+                  <td>{[course.regular1, course.regular2, course.regular3, course.regular4].filter(v => v !== undefined).join(" · ") || "—"}</td>
+                  <td>{course.regularAverage ?? "—"}</td><td>{course.finalExam ?? "—"}</td>
+                  <td>{formatCourseScore(course.scoreHundredths) || "Chưa có điểm"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    ))}
+  </>;
+}
+
+export function CsvIssuance({ chain, writing, permission, correction, issueBatch }) {
   const [batchFiles, setBatchFiles] = useState([]);
   const [batchIdentity, setBatchIdentity] = useState({});
   const [batchStatus, setBatchStatus] = useState(null);
@@ -17,14 +77,15 @@ export function CsvIssuance({ chain, writing, permission, correction, issueBatch
   const [batchErrors, setBatchErrors] = useState([]);
   const [previewIndex, setPreviewIndex] = useState(0);
   const csvRequest = useRef(0);
+  const current = batchFiles.length ? batchFiles : batchIssued;
+  const groups = useMemo(() => [...Map.groupBy(current, studentKey).values()].map(files =>
+    files.sort((a, b) => compareAcademicTerms(a.transcript.term, b.transcript.term))), [current]);
   if (correction) return null;
-  const preview = batchFiles[previewIndex]?.transcript;
+  const preview = groups[previewIndex];
   const missingIdentityFields = new Set(batchFiles.flatMap(({ transcript }) => missingCsvIdentityFields(transcript)));
   const missingCsvIdentity = missingIdentityFields.size > 0;
   const canFillBatchIdentity = missingCsvIdentity &&
     new Set(batchFiles.map(({ transcript }) => transcript.studentId)).size === 1;
-  const issuedByStudent = Map.groupBy(batchIssued, studentKey);
-  const oneStudent = batchFiles.length > 1 && new Set(batchFiles.map(studentKey)).size === 1;
 
   async function handleCsvSelect(event) {
     const csvFile = event.target.files[0];
@@ -72,7 +133,7 @@ export function CsvIssuance({ chain, writing, permission, correction, issueBatch
   }
 
   return (
-    <section className="card" aria-labelledby="batch-title">
+    <section className="card mt-5" aria-labelledby="batch-title">
       <div className="card-header">
         <h2 id="batch-title">Phát hành hàng loạt (CSV)</h2>
       </div>
@@ -88,8 +149,7 @@ export function CsvIssuance({ chain, writing, permission, correction, issueBatch
             setBatchIssued(batchFiles);
             setBatchFiles([]);
           })}>
-          {oneStudent ? `Phát hành và in PDF ${batchFiles.length} học kỳ`
-            : batchFiles.length ? `Phát hành ${batchFiles.length} bảng điểm` : "Phát hành hàng loạt"}
+          {batchFiles.length ? `Phát hành toàn bộ ${batchFiles.length} bảng điểm` : "Phát hành hàng loạt"}
         </button>
       </div>
       <Feedback className="mt-2.5" id="batch-status" status={batchStatus} />
@@ -122,49 +182,28 @@ export function CsvIssuance({ chain, writing, permission, correction, issueBatch
         </ul>
       )}
       {preview && (
-        <div className="mt-4 [&_select]:w-full">
-          <label>
-            Xem trước bảng điểm
-            <select value={previewIndex} onChange={(event) => setPreviewIndex(Number(event.target.value))}>
-              {batchFiles.map(({ fingerprint, transcript }, index) => (
-                <option key={fingerprint} value={index}>
-                  {transcript.studentId} · {transcript.studentName} · {transcript.term}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p>{preview.institution} · {preview.program}</p>
-          <button type="button" className="button secondary compact" disabled={missingCsvIdentity || writing}
-            onClick={() => onPrintReady(batchFiles.filter((file) => studentKey(file) === studentKey({ transcript: preview }))
-              .map((file) => ({ file, draft: true })))}>In PDF bản nháp các kỳ của {preview.studentId}</button>
-          <div className="table-scroll">
-            <table aria-label="Học phần trong bảng điểm xem trước">
-              <thead><tr><th>Mã</th><th>Học phần</th><th>Tín chỉ</th><th>Thành phần</th><th>TB TP</th><th>Cuối kỳ</th><th>Tổng kết</th></tr></thead>
-              <tbody>
-                {preview.courses.map((course) => (
-                  <tr key={course.code}>
-                    <td>{course.code}</td><td>{course.title}</td><td>{course.credits}</td>
-                    <td>{[course.regular1, course.regular2, course.regular3].filter(v => v !== undefined).join(" · ") || "—"}</td>
-                    <td>{course.regularAverage ?? "—"}</td><td>{course.finalExam ?? "—"}</td>
-                    <td>{formatCourseScore(course.scoreHundredths) || "Chưa có điểm"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <section className="mt-5 border-t pt-4" aria-label="Xem trước PDF">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h3 className="m-0 text-base font-semibold">Xem trước PDF · {batchIssued.length ? "Đã phát hành" : "Bản nháp"}</h3>
+            {groups.length > 1 && <select aria-label="Chọn sinh viên xem trước" value={previewIndex}
+              onChange={event => setPreviewIndex(Number(event.target.value))}>
+              {groups.map(([{ fingerprint, transcript }], index) =>
+                <option key={fingerprint} value={index}>{transcript.studentId} · {transcript.studentName}</option>)}
+            </select>}
           </div>
-        </div>
+          <StudentPreview key={preview[0].fingerprint} files={preview} issued={batchIssued.length > 0}
+            chain={chain} canExport={!missingCsvIdentity && !writing}/>
+        </section>
       )}
       {batchIssued.length > 0 && (
         <div className="mt-3 grid list-none gap-1.5 p-0 [&_li]:flex [&_li]:flex-wrap [&_li]:items-center [&_li]:gap-3 [&_li]:rounded-[7px] [&_li]:bg-soft [&_li]:p-2.5 [&_li]:text-[.9rem] [&_summary]:cursor-pointer [&_summary]:py-2 [&_summary]:text-deep [&_.primary]:w-auto">
-          {[...issuedByStudent.entries()].map(([key, files]) => files.length > 1 &&
-            <IssuedSet key={key} files={files} origin={chain.config.verificationOrigin}
-              onPrint={() => printIssued(files, setBatchStatus)} />)}
-          <details open={batchIssued.length === issuedByStudent.size}>
+          {groups.map(files => files.length > 1 &&
+            <IssuedSet key={files[0].fingerprint} files={files} origin={chain.config.verificationOrigin} />)}
+          <details open={batchIssued.length === groups.length}>
             <summary>Mã QR và tệp JSON từng học kỳ</summary>
             <ul className="mt-3 grid list-none gap-1.5 p-0 [&_li]:flex [&_li]:flex-wrap [&_li]:items-center [&_li]:gap-3 [&_li]:rounded-[7px] [&_li]:bg-soft [&_li]:p-2.5 [&_li]:text-[.9rem] [&_summary]:cursor-pointer [&_summary]:py-2 [&_summary]:text-deep [&_.primary]:w-auto">
               {batchIssued.map((file) => {
                 const url = verificationUrl(file);
-                const studentFiles = issuedByStudent.get(studentKey(file));
                 return (
                   <li key={file.fingerprint}>
                     <QrCode value={url} size={112} />
@@ -178,8 +217,6 @@ export function CsvIssuance({ chain, writing, permission, correction, issueBatch
                         <button type="button" className="button plain" onClick={() => downloadTranscript(file)}>
                           Tải JSON
                         </button>
-                        {studentFiles.length === 1 && <button type="button" className="button plain"
-                          onClick={() => printIssued(studentFiles, setBatchStatus)}>In / Lưu PDF {studentFiles.length} học kỳ</button>}
                       </div>
                       {chain && <TranscriptShare file={file} />}
                     </div>

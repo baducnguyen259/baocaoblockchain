@@ -9,9 +9,9 @@ export function IssuedSet({ files, origin, onPrint }) {
       <strong>{studentId} · {studentName}</strong>
       <QrCode value={url} size={176} />
       <a href={url} target="_blank" rel="noopener">Xác minh {files.length} học kỳ</a>
-      <button type="button" className="button primary" onClick={onPrint}>
+      {onPrint && <button type="button" className="button primary" onClick={onPrint}>
         In / Lưu PDF {files.length} học kỳ có QR
-      </button>
+      </button>}
       <button type="button" className="button plain" onClick={() => downloadTranscriptSet(files)}>
         Tải JSON {files.length} học kỳ
       </button>
