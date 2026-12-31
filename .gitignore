@@ -12,3 +12,5 @@ database/*.sqlite*
 /output/
 *.csv
 /CSV-*.zip
+/demo/bao_cao_hmnc_1.docx
+/docs/workflows/
