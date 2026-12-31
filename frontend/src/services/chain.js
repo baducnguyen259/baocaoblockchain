@@ -117,7 +117,7 @@ async function openRegistry(config, rpcUrl, getSigner) {
     const { signer, close } = await getSigner(provider, address);
     try {
       const transaction = await submit(registry.connect(signer));
-      onSent?.();
+      onSent?.(transaction.hash);
       const receipt = isLive
         ? await provider.waitForTransaction(transaction.hash, 1, 180_000)
         : await transaction.wait();

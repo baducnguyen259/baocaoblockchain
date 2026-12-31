@@ -15,18 +15,26 @@ export function useChain(isLive, staff) {
     let current = true;
     let connection;
     const openChain = isLive ? openSepolia : openDemo;
-    openChain().then((registry) => {
-      if (!current) { registry.close(); return; }
-      connection = registry;
-      setChain(registry);
-    }).catch((error) => {
-      if (!current) return;
-      setConnectionError(isLive
-        ? `Không kết nối được sổ Sepolia. ${error.shortMessage ?? error.message}`
-        : "Không kết nối được mạng demo. Hãy khởi động lại bằng npm run dev:demo.");
-    });
+    let retry;
+    // Mở lại kết nối khi lần khởi tạo đầu tiên gặp lỗi mạng.
+    function connect() {
+      openChain().then((registry) => {
+        if (!current) { registry.close(); return; }
+        connection = registry;
+        setChain(registry);
+        setConnectionError("");
+      }).catch((error) => {
+        if (!current) return;
+        setConnectionError(isLive
+          ? `Không kết nối được sổ Sepolia. ${error.shortMessage ?? error.message}`
+          : "Không kết nối được mạng demo. Hãy khởi động lại bằng npm run dev:demo.");
+        if (isLive) retry = setTimeout(connect, 30000);
+      });
+    }
+    connect();
     return () => {
       current = false;
+      clearTimeout(retry);
       connection?.close();
     };
   }, []);
@@ -93,12 +101,19 @@ export function useChain(isLive, staff) {
   useEffect(() => {
     if (!chain || !account) return;
     let current = true;
-    chain.canIssue(account).then((allowed) => {
-      if (current) setPermission({ account, allowed });
-    }).catch(() => {
-      if (current) setPermission({ account, allowed: false, failed: true });
-    });
-    return () => { current = false; };
+    let retry;
+    // Chỉ thử lại khi RPC lỗi, không tự cấp quyền cho ví chưa được phép.
+    function refreshPermission() {
+      chain.canIssue(account).then((allowed) => {
+        if (current) setPermission({ account, allowed });
+      }).catch(() => {
+        if (!current) return;
+        setPermission({ account, allowed: false, failed: true });
+        retry = setTimeout(refreshPermission, 30000);
+      });
+    }
+    refreshPermission();
+    return () => { current = false; clearTimeout(retry); };
   }, [chain, account, staff?.pending]);
 
   const walletMismatch = Boolean(isLive && staff?.wallet && account && account !== staff.wallet);

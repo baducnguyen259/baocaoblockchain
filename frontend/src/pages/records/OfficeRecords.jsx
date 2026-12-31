@@ -1,15 +1,80 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Feedback, PageIntro } from "../../components/ui/Ui.jsx";
 import { officeRequest } from "../../services/office.js";
 import { dateFormat, downloadTranscript, shortHex } from "../../utils/format.js";
+import { restoreTransactions } from "../../services/reconciliation.js";
 
-export function OfficeRecords({ admin, active, issuances, wallet }) {
+const labels = { waiting:"Chờ ký hoặc chưa nhận mã", sent:"Đã gửi · Chờ xác nhận", failed:"Giao dịch thất bại",
+  mismatch:"Ví phát hành không khớp", cancelled:"Đã hủy", confirmed:"Đã xác nhận" };
+
+export function OfficeRecords({ admin, active, issuances, wallet, registryId }) {
   const [records, setRecords] = useState([]);
   const [cursor, setCursor] = useState("");
   const [hasMore, setHasMore] = useState(false);
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(null);
+
+  const online = useRef(true);
+  const [connection, setConnection] = useState("Đang kiểm tra kết nối…");
+  const working = useRef(false);
+  const [recovering, setRecovering] = useState(false);
+
+  // Kiểm tra khi đăng nhập, có mạng trở lại và định kỳ để phát hiện cả khi Docker hoặc RPC khởi động lại.
+  useEffect(() => {
+    let current = true;
+    // Chạy lại các bước đọc mã và đối soát mà không gửi giao dịch mới.
+    async function recover() {
+      if (working.current) return;
+      if (!navigator.onLine) {
+        setConnection("Mất mạng · Sẽ tự đối soát khi có kết nối");
+        return;
+      }
+      working.current = true;
+      setRecovering(true);
+      try {
+        const health = await officeRequest("health");
+        if (!current) return;
+        if (!health.blockchain) {
+          online.current = false;
+          setConnection("Database đã kết nối · Blockchain chưa phản hồi");
+          return;
+        }
+        if (registryId) await restoreTransactions(registryId, wallet);
+        if (!current) return;
+        const result = await officeRequest("confirm", { all:true, automatic:true });
+        if (!current) return;
+        setConnection(result.unavailable
+          ? `Có ${result.unavailable} mã chưa tra được · Sẽ tự thử lại`
+          : "Database và blockchain đã kết nối · Kiểm tra lúc " + new Date().toLocaleTimeString("vi-VN"));
+        if (result.total || !online.current) setRevision(value => value + 1);
+        online.current = true;
+        if (result.confirmed) setStatus({ text:`Đã tự đối soát ${result.confirmed} hồ sơ.`, tone:"good" });
+      } catch {
+        online.current = false;
+        if (current) setConnection("Chưa kết nối được máy chủ, database hoặc RPC · Sẽ tự thử lại");
+      } finally {
+        if (current) { working.current = false; setRecovering(false); }
+      }
+    }
+    // Giữ dữ liệu đang xem trong lúc trình duyệt mất mạng.
+    function offline() {
+      online.current = false;
+      setConnection("Mất mạng · Sẽ tự đối soát khi có kết nối");
+    }
+    const initial = setTimeout(recover, 0);
+    const timer = setInterval(recover, 45000);
+    window.addEventListener("online",recover);
+    window.addEventListener("offline",offline);
+    return () => {
+      current = false;
+      clearTimeout(initial);
+      clearInterval(timer);
+      working.current = false;
+      window.removeEventListener("online",recover);
+      window.removeEventListener("offline",offline);
+    };
+  }, [wallet, registryId]);
 
   useEffect(() => {
     if (!active) return;
@@ -20,28 +85,42 @@ export function OfficeRecords({ admin, active, issuances, wallet }) {
       setRecords(rows);
       setHasMore(hasMore);
     }).catch((error) => {
-      if (current) setStatus({ text: error.message, tone: "bad" });
+      if (current) { online.current = false; setStatus({ text: error.message, tone: "bad" }); }
     }).finally(() => {
       if (current) setBusy(false);
     });
     return () => { current = false; };
   }, [active, cursor, issuances, revision]);
 
-  async function act(fingerprint, download) {
+  // Đối soát cả sổ theo phạm vi của ví hoặc thao tác trên một hồ sơ cụ thể.
+  async function act(fingerprint, action) {
+    if (busy) return;
+    if (working.current) { setStatus({ text:"Đang tự đối soát, vui lòng chờ." }); return; }
+    if (action === "cancel" && !window.confirm("Chỉ hủy nếu bạn đã kiểm tra MetaMask và chắc chắn không còn giao dịch đang chờ. Hủy hồ sơ này?")) return;
+    working.current = true;
     setBusy(true);
     setStatus(null);
     try {
-      if (download) {
+      if (action === "download") {
         downloadTranscript(await officeRequest(`documents/${fingerprint}`));
-      } else {
-        const { confirmed } = await officeRequest("confirm", { fingerprints: [fingerprint] });
-        setStatus(confirmed ? { text: "Đã đối soát với blockchain.", tone: "good" }
-          : { text: "Chưa có giao dịch phát hành của ví này cho hồ sơ." });
-        setRevision((value) => value + 1);
+        return;
       }
+      if (registryId) await restoreTransactions(registryId, wallet);
+      if (action === "cancel") {
+        await officeRequest("cancel", { fingerprints:[fingerprint] });
+        setStatus({ text:"Đã hủy hồ sơ chờ. Nhật ký vẫn được giữ lại.", tone:"good" });
+      } else {
+        const result = await officeRequest("confirm", fingerprint ? { fingerprints:[fingerprint] } : { all:true });
+        setStatus({ text: result.total
+          ? `Đã kiểm tra ${result.total} hồ sơ · Xác nhận ${result.confirmed} · Còn chờ ${result.pending} · Thất bại ${result.failed} · Chưa tra được ${result.unavailable}`
+          : "Không có hồ sơ chờ đối soát của ví này.",
+          tone:result.failed || result.unavailable ? "bad" : result.pending ? undefined : "good" });
+      }
+      setRevision(value => value + 1);
     } catch (error) {
       setStatus({ text: error.message, tone: "bad" });
     } finally {
+      working.current = false;
       setBusy(false);
     }
   }
@@ -50,13 +129,18 @@ export function OfficeRecords({ admin, active, issuances, wallet }) {
     <section id="records" className="page" hidden={!active} aria-labelledby="office-records-title">
       <PageIntro id="office-records-title" title="Hồ sơ bảng điểm"
         description={admin ? "Xem hồ sơ bảng điểm của Phòng đào tạo và các giảng viên." : "Xem và tải bảng điểm của tất cả sinh viên trong khoa được phân công."}>
-        <button className="button secondary" disabled={busy} onClick={() => {
+        <div className="flex flex-wrap gap-2">
+        <button className="button primary" disabled={busy || recovering} onClick={() => act(null,"all")}>Đối soát toàn bộ</button>
+        <button className="button secondary" disabled={busy || recovering} onClick={() => {
           setStatus(null);
           setCursor("");
           setRevision(value => value + 1);
         }}>Làm mới</button>
+        </div>
       </PageIntro>
       <section className="card">
+        <p className="mb-2 text-sm text-muted" role="status">{recovering ? "Đang kiểm tra kết nối và hồ sơ chờ…" : connection}</p>
+        <p className="mb-3 text-sm">Đối soát toàn bộ kiểm tra các hồ sơ chờ của ví đang đăng nhập trên tất cả các trang. Không cần ký lại.</p>
         <Feedback id="office-records-status" status={status} />
         {!records.length && <p>{busy ? "Đang tải hồ sơ…" : "Chưa có hồ sơ bảng điểm."}</p>}
         {records.length > 0 && <div className="table-scroll">
@@ -65,18 +149,31 @@ export function OfficeRecords({ admin, active, issuances, wallet }) {
               <tr><th>Sinh viên</th><th>Học kỳ</th><th>Người lưu</th><th>Mã xác thực</th><th>Đối soát</th><th>Thao tác</th></tr>
             </thead>
             <tbody>
-              {records.map(({ fingerprint, studentId, studentName, term, createdBy, wallet: owner, confirmedAt }) => (
+              {records.map(({ fingerprint, studentId, studentName, term, createdBy, wallet: owner, confirmedAt, state, txHash, audit, checkedAt }) => (
                 <tr key={fingerprint}>
                   <td>{studentId} · {studentName}</td><td>{term}</td><td title={owner}>{createdBy}</td>
                   <td><code title={fingerprint}>{shortHex(fingerprint)}</code></td>
-                  <td>{confirmedAt ? dateFormat.format(new Date(confirmedAt)) : "Chờ xác nhận"}</td>
+                  <td>
+                    <strong>{labels[state] ?? "Chờ xác nhận"}</strong>
+                    {confirmedAt && <div>{dateFormat.format(new Date(confirmedAt))}</div>}
+                    {txHash && <a className="block underline" href={`https://sepolia.etherscan.io/tx/${txHash}`} target="_blank" rel="noopener noreferrer" title={txHash}>Giao dịch {shortHex(txHash)}</a>}
+                    {audit?.length > 0 && <details className="mt-1 text-sm">
+                      <summary className="cursor-pointer">Nhật ký</summary>
+                      {audit.map((entry,index) => <p key={index}>{dateFormat.format(new Date(entry.at))} · {entry.action === "auto" ? "Tự động · " : entry.action === "check" ? "Đối soát · " : ""}{labels[entry.state]}</p>)}
+                      {checkedAt && <small>Kiểm tra gần nhất {dateFormat.format(new Date(checkedAt))}</small>}
+                    </details>}
+                  </td>
                   <td><div className="flex flex-wrap gap-1.5">
                     {confirmedAt
-                      ? <button className="button secondary compact" type="button" disabled={busy}
-                        onClick={() => act(fingerprint, true)}>Tải JSON</button>
-                      : owner === wallet
-                        ? <button className="button secondary compact" type="button" disabled={busy}
-                          onClick={() => act(fingerprint, false)}>Đối soát</button>
+                      ? <button className="button secondary compact" type="button" disabled={busy || recovering}
+                        onClick={() => act(fingerprint, "download")}>Tải JSON</button>
+                      : state === "cancelled" ? "—" : owner === wallet
+                        ? <>
+                          <button className="button secondary compact" type="button" disabled={busy || recovering}
+                            onClick={() => act(fingerprint, "check")}>Đối soát</button>
+                          {(state === "waiting" || state === "failed") && <button className="button secondary compact text-error" type="button"
+                            disabled={busy || recovering} onClick={() => act(fingerprint, "cancel")}>Hủy hồ sơ chờ</button>}
+                        </>
                         : <span>Chờ người lưu đối soát</span>}
                   </div></td>
                 </tr>

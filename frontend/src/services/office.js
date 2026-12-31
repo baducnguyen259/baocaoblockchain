@@ -3,6 +3,7 @@ import { appBaseUrl } from "../utils/format.js";
 export async function officeRequest(path, data) {
   const response = await fetch(new URL(`office/${path}`, appBaseUrl()), {
     cache: "no-store",
+    ...(["health","transactions","confirm"].includes(path) ? { signal:AbortSignal.timeout(path === "confirm" ? 120000 : 20000) } : {}),
     ...(data === undefined ? {} : {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -33,19 +33,29 @@ export function App() {
 
   useEffect(() => {
     let current = true;
+    let retry;
     function clearSession() {
+      clearTimeout(retry);
       setStaff(null);
       setIssuances(0);
       setCorrection(null);
       clearPrint();
     }
     window.addEventListener("office-session-expired", clearSession);
-    officeRequest("session").then((session) => {
-      if (current) setStaff(session);
-    }).catch(() => {
-      if (current) clearSession();
-    });
+    // Giữ cookie khi máy chủ tạm thời không phản hồi và khôi phục phiên sau khi có kết nối.
+    async function restoreSession() {
+      try {
+        const session = await officeRequest("session");
+        if (current) setStaff(existing => existing ?? session);
+      } catch (error) {
+        if (!current) return;
+        setStaff(existing => existing ?? null);
+        if (isLive && error.status !== 401 && error.status !== 403) retry = setTimeout(restoreSession,30000);
+      }
+    }
+    void restoreSession();
     return () => {
+      clearTimeout(retry);
       current = false;
       window.removeEventListener("office-session-expired", clearSession);
     };
@@ -118,7 +128,7 @@ export function App() {
           account={walletMismatch ? "" : account} mayIssue={Boolean(selectedPermission?.allowed)} writing={writing}
           onCorrect={(record) => { setCorrection(record); setRoute("issue"); }}
           setWriting={setWriting} issuances={issuances} />}
-        {isLive && showIssue && <OfficeRecords admin={manageRegistrars} active={route === "records"} issuances={issuances} wallet={staff.wallet} />}
+        {isLive && showIssue && <OfficeRecords key={staff.wallet} registryId={chain?.config.registryId} admin={manageRegistrars} active={route === "records"} issuances={issuances} wallet={staff.wallet} />}
       </AppShell>
       <PrintTranscript data={printData} />
     </>

@@ -1,12 +1,22 @@
 import { hashStudentId } from "#shared/transcript.js";
+import { rememberTransaction } from "./reconciliation.js";
 import { officeRequest } from "./office.js";
 
 export function studentKey({ transcript }) {
   return JSON.stringify([transcript.studentId, transcript.institution]);
 }
 
-export async function stageDocuments(chain, files) {
-  if (chain.isLive) await officeRequest("documents", files);
+// Gửi mã gốc khi lưu bản đính chính để phân biệt với việc phát hành trùng.
+export async function stageDocuments(chain, files, previous) {
+  if (chain.isLive) await officeRequest("documents", previous ? { files, previous } : files);
+}
+
+// Ghi lại mã ngay khi giao dịch được gửi, không chờ RPC xác nhận khối.
+function track(chain, account, files, onSent) {
+  return hash => {
+    if (chain.isLive && hash) void rememberTransaction(files, account, hash);
+    onSent?.(hash);
+  };
 }
 
 async function saveConfirmed(chain, files) {
@@ -27,9 +37,10 @@ export async function issueDocument(chain, account, file, correctionDigest, onSe
     if (!old || old.issuer !== account || old.revokedAt) throw new Error("Bản gốc không hợp lệ hoặc khác ví phát hành.");
   }
   const studentHash = chain.isLive ? null : hashStudentId(file.transcript.studentId, chain.config.registryId);
+  const sent = track(chain, account, [file], onSent);
   if (!existing) {
-    if (correctionDigest && !twoStep) await chain.replace(account, correctionDigest, file.fingerprint, studentHash, onSent);
-    else await chain.issue(account, file.fingerprint, onSent, studentHash);
+    if (correctionDigest && !twoStep) await chain.replace(account, correctionDigest, file.fingerprint, studentHash, sent);
+    else await chain.issue(account, file.fingerprint, sent, studentHash);
   } else if (existing.issuer !== account || existing.revokedAt ||
       (correctionDigest && (await chain.lookup(correctionDigest))?.replacement !== file.fingerprint)) {
     throw new Error("Mã xác thực đã được xử lý.");
@@ -55,9 +66,10 @@ export async function issueDocuments(chain, account, files, onSent) {
     studentIdHash: chain.isLive ? null : hashStudentId(file.transcript.studentId, chain.config.registryId)
   }));
   try {
-    await chain.issueBatch(account, items, onSent);
+    await chain.issueBatch(account, items, track(chain, account, files, onSent));
   } catch (error) {
     if (!chain.isLive || error.code === "ACTION_REJECTED" || !await saveConfirmed(chain, files)) throw error;
+    return true;
   }
   return saveConfirmed(chain, files);
 }

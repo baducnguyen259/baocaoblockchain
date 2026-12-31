@@ -264,8 +264,8 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
           : "Đã xác nhận trên blockchain. Bạn có thể tải tệp hoặc in PDF để gửi cho sinh viên.", tone: "good" });
       onIssued();
     } catch (error) {
-      setStatus({ text: !staged || error.status || error.message.includes("lý do") ? error.message : error.code === "ACTION_REJECTED" ? "Đã từ chối giao dịch trong MetaMask."
-        : "Chưa xác nhận được phát hành. Kiểm tra kết nối và thử lại với cùng dữ liệu.", tone: "bad" });
+      setStatus({ text: !staged || error.status || error.message.includes("lý do") ? error.message : error.code === "ACTION_REJECTED" ? "Đã từ chối giao dịch. Vào Hồ sơ để hủy bản chờ trước khi nhập lại."
+        : "Chưa xác nhận được phát hành. Vào Hồ sơ để đối soát trước khi thử lại.", tone: "bad" });
     } finally {
       setIssuing(false);
       setWriting(false);
@@ -275,7 +275,7 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
   // Chuẩn bị tài liệu trước khi phát hành và yêu cầu lý do nếu đang đính chính.
   async function prepare(files, previous) {
     if (previous && !reason.trim()) throw new Error("Hãy nhập lý do đính chính.");
-    await stageDocuments(chain,files);
+    await stageDocuments(chain,files,previous);
     if (!chain.isLive || previous) await officeRequest("campus/prepare",{ files, previous, reason:previous ? reason : "" });
   }
 
@@ -309,7 +309,9 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
       onIssued();
       if (printAfterIssue && groups.size === 1 && files.length > 1) await printIssued(files, report);
     } catch (error) {
-      report({ text: staged ? "Chưa xác nhận được giao dịch hàng loạt. Kiểm tra ví hoặc kết nối và thử lại."
+      report({ text: staged && chain.isLive ? (error.code === "ACTION_REJECTED"
+        ? "Đã từ chối ký. Vào Hồ sơ để hủy các bản chờ trước khi nhập lại."
+        : "Chưa xác nhận được cả lô. Vào Hồ sơ để đối soát toàn bộ trước khi thử lại.")
         : error.message, tone: "bad" });
     } finally {
       setWriting(false);
