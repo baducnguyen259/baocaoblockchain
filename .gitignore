@@ -9,3 +9,5 @@ database/demo/
 database/*.sqlite*
 /.agents/
 /output/
+*.csv
+/CSV-*.zip
