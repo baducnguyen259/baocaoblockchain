@@ -7,10 +7,12 @@ import { createTranscriptPdf } from "./transcriptPdf.js";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
+// Tạo nút công cụ có biểu tượng và nhãn cho trình đọc màn hình.
 function Tool({ label, icon: Icon, ...props }) {
   return <button type="button" className="button icon w-9" title={label} aria-label={label} {...props}><Icon/></button>;
 }
 
+// Vẽ trang PDF ở độ phân giải cao để chữ vẫn rõ khi phóng to.
 function renderPage(sheet, canvas) {
   const viewport = sheet.getViewport({ scale: 2.5 });
   canvas.width = viewport.width;
@@ -18,6 +20,7 @@ function renderPage(sheet, canvas) {
   return sheet.render({ canvas, viewport });
 }
 
+// Cho phép xem từng trang, tải xuống và in PDF của các học kỳ đã chọn.
 export default function PdfPreview({ files, issued, chain, canExport }) {
   const [pdf, setPdf] = useState(null);
   const [error, setError] = useState("");
@@ -29,7 +32,9 @@ export default function PdfPreview({ files, issued, chain, canExport }) {
   const frame = useRef(null);
 
   useEffect(() => {
+    // Theo dõi tài liệu và URL cần giải phóng khi đổi tệp hoặc đóng bản xem trước.
     let disposed = false, task, url;
+    // Kiểm tra hiệu lực của các kỳ đã phát hành rồi tạo PDF có liên kết xác minh, bỏ qua bước xác minh với bản nháp.
     async function prepare() {
       if (issued) {
         const records = await Promise.all(files.map(file => chain.lookup(file.fingerprint)));
@@ -61,6 +66,7 @@ export default function PdfPreview({ files, issued, chain, canExport }) {
 
   useEffect(() => {
     if (!pdf) return;
+    // Hủy lượt vẽ cũ khi chuyển trang để tránh hai lượt cùng ghi lên canvas.
     let disposed = false, render;
     pdf.document.getPage(page).then(sheet => {
       if (disposed) return;

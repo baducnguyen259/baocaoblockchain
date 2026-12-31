@@ -12,9 +12,13 @@ pdfMake.addVirtualFileSystem(fonts);
 const blue = "#104eac";
 const muted = "#516986";
 
+// Dựng bảng học phần với tiêu đề ba hàng và các cột điểm theo mẫu CSV.
 function courseTable(courses) {
+  // Để trống ô thiếu điểm và vẫn hiển thị điểm 0.
   const mark = value => value == null ? "" : scoreFormat.format(value);
+  // Áp dụng kiểu chữ, màu nền và cách gộp ô cho tiêu đề.
   const heading = (text, span = {}) => ({ text, bold: true, color: "white", fillColor: blue, ...span });
+  // Gộp dọc ba hàng tiêu đề cho các cột không có tiêu đề con.
   const fixed = (start, end) => courseHeadings.slice(start, end).map(text => heading(text, { rowSpan: 3, margin: [0, 8, 0, 0] }));
   const rows = courses.map((c, index) => [
     c.sequence ?? index + 1, c.code, { text: c.title, alignment: "left" }, c.credits,
@@ -43,6 +47,7 @@ function courseTable(courses) {
   };
 }
 
+// Ưu tiên số liệu tổng kết trong bảng điểm và tính các giá trị còn thiếu từ danh sách học phần.
 function termSummary(term) {
   const { average } = gradeSummary(term.courses);
   const { value, rank } = gradePointDetails(term.courses);
@@ -74,6 +79,7 @@ export async function createTranscriptPdf(files, verificationUrl) {
     pageSize: "A4", pageOrientation: "landscape", pageMargins: [26, 21, 26, 32], images,
     info: { title: `Bảng điểm · ${studentId}` },
     defaultStyle: { fontSize: 10, color: "#102849", lineHeight: 1.18 },
+    // Ghi mã sinh viên, trạng thái xác minh và số trang ở cuối mỗi trang.
     footer: (page, total) => ({
       margin: [26, 8], fontSize: 9, color: muted,
       columns: [studentId, { ...status, width: "auto" }, { text: `Trang ${page} / ${total}`, alignment: "right" }]

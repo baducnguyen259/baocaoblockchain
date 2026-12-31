@@ -27,6 +27,7 @@ const courseFields = [
   { name: "score", label: "Tổng kết / 10", placeholder: "—", type: "number", min: 0, max: 10, step: 0.01 }
 ];
 
+// Tạo dòng nhập từ học phần có sẵn hoặc mặc định 2 tín chỉ cho môn mới.
 function courseRow(id, course, focus = false) {
   return {
     id,
@@ -42,6 +43,7 @@ function courseRow(id, course, focus = false) {
   };
 }
 
+// Chuẩn hóa dữ liệu nhập và đổi điểm tổng kết sang số nguyên theo đơn vị 0,01 điểm.
 function readCourses(rows) {
   return rows.map(({ code, title, credits, score, ungraded, details }) => ({
     code: code.trim(), title: title.trim(),
@@ -51,6 +53,7 @@ function readCourses(rows) {
   }));
 }
 
+// Quản lý việc nhập, phát hành và đính chính bảng điểm theo học kỳ.
 export function IssuePage({ manageStudents, active, chain, connectionError, account, permission, writing, setWriting, onIssued, onPrintReady,
   correction, onCancelCorrection }) {
   const [reason, setReason] = useState("");
@@ -89,10 +92,12 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
   else if (permission?.failed) feedback = { text: "Không kiểm tra được quyền phát hành.", tone: "bad" };
   else if (permission && !permission.allowed && !status) feedback = { text: "Tài khoản này chỉ có quyền xác minh." };
 
+  // Chỉ cập nhật các trường thay đổi của học kỳ đang chọn.
   function editTerm(changes) {
     setTerms((all) => all.map((term, index) => index === termIndex ? { ...term, ...changes } : term));
   }
 
+  // Tách thông tin sinh viên và đưa dữ liệu học kỳ vào biểu mẫu.
   function loadTranscript({ courses, ...fields }) {
     const identity = {};
     for (const { name } of studentFields) {
@@ -105,11 +110,13 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
     setIssuedTerms([]);
   }
 
+  // Thêm một dòng học phần vào kỳ hiện tại và chuyển con trỏ tới dòng mới.
   function addCourse() {
     const row = courseRow(nextCourse.current++, undefined, true);
     editTerm({ rows: [...rows, row] });
   }
 
+  // Cập nhật học phần và tính lại điểm khi thay đổi số tín chỉ hoặc các cột điểm đầu vào.
   function updateCourse(id, name, value) {
     editTerm({ rows: rows.map(row => {
       if (row.id !== id) return row;
@@ -127,6 +134,7 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
     }) });
   }
 
+  // Thoát chế độ đính chính và xóa dữ liệu đã nạp từ bản gốc.
   function closeCorrection() {
     setReason("");
     if (hasOriginal) {
@@ -140,6 +148,7 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
     onCancelCorrection();
   }
 
+  // Kiểm tra bảng điểm gốc có khớp với bản cần đính chính trước khi nạp vào biểu mẫu.
   async function loadOriginal(read) {
     setWriting(true);
     try {
@@ -159,6 +168,7 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
     }
   }
 
+  // Kiểm tra từng học kỳ và chuyển tới kỳ đầu tiên có lỗi để người dùng sửa.
   function readTranscripts() {
     const info = Object.fromEntries(studentFields.map(({ name }) => [name, (student[name] ?? "").trim()]));
     const seen = new Set();
@@ -182,6 +192,7 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
     });
   }
 
+  // Xử lý yêu cầu in nháp hoặc phát hành từ biểu mẫu nhập điểm.
   async function issue(event) {
     event.preventDefault();
     if (event.nativeEvent.submitter?.name === "printDraft") {
@@ -261,12 +272,14 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
     }
   }
 
+  // Chuẩn bị tài liệu trước khi phát hành và yêu cầu lý do nếu đang đính chính.
   async function prepare(files, previous) {
     if (previous && !reason.trim()) throw new Error("Hãy nhập lý do đính chính.");
     await stageDocuments(chain,files);
     if (!chain.isLive || previous) await officeRequest("campus/prepare",{ files, previous, reason:previous ? reason : "" });
   }
 
+  // Kiểm tra các kỳ theo từng sinh viên, phát hành cả lô và mở bản in nếu được yêu cầu.
   async function issueBatch(files, report, onSuccess, printAfterIssue = false) {
     if (!chain || writing || !permission?.allowed || !files.length) return;
     const groups = Map.groupBy(files, studentKey);
@@ -303,6 +316,7 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
     }
   }
 
+  // Tra cứu bản ghi trên blockchain cho từng kỳ trước khi tạo bản in đã phát hành.
   async function printIssued(files, report) {
     try {
       const results = await Promise.all(files.map(async (file) => {

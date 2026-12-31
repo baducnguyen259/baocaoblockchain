@@ -47,6 +47,7 @@ test("CSV phân biệt điểm 0 với chưa có điểm và từ chối điểm
 
 test("Đồ án 8 tín chỉ cần một điểm TB và điểm thi để tính tổng kết", () => {
   const header = "studentId,studentName,institution,program,term,courseCode,courseTitle,credits,regularAverage,finalExam,score";
+  // Ghép các cột điểm cần thử vào dòng đồ án 8 tín chỉ rồi đọc lại học phần từ CSV.
   const parse = marks => parseTranscriptCsv(header + "\nSV01,Tên,Trường,CNTT,HK9,0101004588,Đồ án tốt nghiệp,8," + marks)[0].courses[0];
   const course = parse("8,9,8.7");
   assert.equal(course.regularAverage, 8);

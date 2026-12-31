@@ -1,6 +1,7 @@
 import { QrCode } from "../../components/ui/QrCode.jsx";
 import { downloadTranscriptSet, transcriptSetUrl } from "../../utils/format.js";
 
+// Hiển thị mã QR xác minh chung, nút tải JSON và tùy chọn in nhiều kỳ.
 export function IssuedSet({ files, origin, onPrint }) {
   const url = transcriptSetUrl(files, origin);
   const { studentId, studentName } = files[0].transcript;
@@ -19,6 +20,7 @@ export function IssuedSet({ files, origin, onPrint }) {
   );
 }
 
+// Sao chép liên kết xác minh và thông báo kết quả cho người dùng.
 export async function copyVerificationLink(url, setFeedback) {
   try {
     await navigator.clipboard.writeText(url);

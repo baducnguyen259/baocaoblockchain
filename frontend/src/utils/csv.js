@@ -11,6 +11,7 @@ import { courseHeadings, summaryFields, summaryRows } from "./transcriptLayout.j
  * Mọi lỗi đều kèm số dòng CSV. Toàn bộ dữ liệu được validate trước khi
  * trả về — không giao dịch nào được gửi nếu có một dòng sai.
  */
+// Tách các ô trên một dòng, giữ dấu phẩy và giải mã dấu nháy kép trong ô được bao bằng nháy kép.
 function parseCsvLine(line) {
   const cells = [];
   let current = "";
@@ -31,13 +32,16 @@ function parseCsvLine(line) {
   return cells;
 }
 
+// Loại khoảng trắng hai đầu và báo số dòng nếu ô bắt buộc bị bỏ trống.
 function requireText(value, label, lineNum) {
   const v = String(value ?? "").trim();
   if (!v) throw new Error(`Dòng ${lineNum}: ô "${label}" không được để trống.`);
   return v;
 }
 
+// Kiểm tra dữ liệu bắt buộc của sinh viên và học phần trên từng dòng.
 function validateRow(row, idx, lineNum) {
+  // Đọc ô theo tên cột và trả về chuỗi rỗng nếu thiếu dữ liệu.
   const get = (col) => (row[idx[col]] ?? "");
 
   const studentId   = requireText(get("studentid"),   "studentId",   lineNum);
@@ -58,6 +62,7 @@ function validateRow(row, idx, lineNum) {
   return { studentId, studentName, institution, program, term, code, title, credits };
 }
 
+// Xác định điểm tổng kết theo trạng thái chấm điểm và các cột điểm có trong tệp.
 function readScore(row, idx, credits, details) {
   const score = row[idx.score];
   const keys = ["regular1", "regular2", "regular3", "regular4", "finalExam"];
@@ -92,6 +97,7 @@ function readScore(row, idx, credits, details) {
   return Math.round(result.score * 100);
 }
 
+// Đọc và kiểm tra các trường tích lũy và tình trạng tốt nghiệp nếu có.
 function parseOptionalExtra(row, idx, lineNum) {
   const extra = {};
   // cumulativeGpa
@@ -166,6 +172,7 @@ function semesterRows(lines) {
   return { headers: ["studentId", "studentName", "institution", "program", "term", ...columns, ...summaryRows.flat()], rows };
 }
 
+// Đọc mẫu CSV theo học kỳ hoặc theo từng dòng rồi gom học phần theo sinh viên và kỳ học.
 export function parseTranscriptCsv(csvText) {
   const clean = csvText.replace(/^\uFEFF/, "");
   if (!clean.trim()) throw new Error("Tệp CSV trống.");
@@ -203,6 +210,7 @@ export function parseTranscriptCsv(csvText) {
       const row = cells ?? parseCsvLine(text);
       if (row.length > headers.length) throw new Error("Số ô vượt quá số cột trong tiêu đề.");
       const { code, title, credits, ...student } = validateRow(row, idx, lineNum);
+      // Đọc các ô chi tiết có dữ liệu và chuyển về kiểu số hoặc văn bản theo khai báo.
       function readDetails(fields) {
         const details = {};
         for (const [key, [, type]] of Object.entries(fields)) {
@@ -251,10 +259,12 @@ const identityPlaceholders = {
   program: "[Ngành]"
 };
 
+// Tìm các trường thông tin sinh viên vẫn chứa giá trị giữ chỗ.
 export function missingCsvIdentityFields(transcript) {
   return Object.keys(identityPlaceholders).filter((field) => transcript[field] === identityPlaceholders[field]);
 }
 
+// Bổ sung các trường còn thiếu trên bản sao và giữ nguyên thông tin đã có.
 export function fillCsvIdentity(transcript, identity) {
   const completed = { ...transcript };
   for (const field of missingCsvIdentityFields(transcript)) {

@@ -12,6 +12,7 @@ import { studentFields } from "./studentFields.js";
 
 const PdfPreview = lazy(() => import("./PdfPreview.jsx"));
 
+// Chọn các kỳ để xem và xuất PDF của một sinh viên mà vẫn giữ nguyên danh sách phát hành.
 function StudentPreview({ files, issued, chain, canExport }) {
   const [excluded, setExcluded] = useState([]);
   const selected = useMemo(() => files.filter(file => !excluded.includes(file.fingerprint)), [files, excluded]);
@@ -69,6 +70,7 @@ function StudentPreview({ files, issued, chain, canExport }) {
   </>;
 }
 
+// Nhóm bảng điểm theo sinh viên, sắp xếp theo học kỳ và cho phép phát hành cả lô.
 export function CsvIssuance({ chain, writing, permission, correction, issueBatch }) {
   const [batchFiles, setBatchFiles] = useState([]);
   const [batchIdentity, setBatchIdentity] = useState({});
@@ -87,6 +89,7 @@ export function CsvIssuance({ chain, writing, permission, correction, issueBatch
   const canFillBatchIdentity = missingCsvIdentity &&
     new Set(batchFiles.map(({ transcript }) => transcript.studentId)).size === 1;
 
+  // Đọc CSV và bỏ qua kết quả cũ nếu người dùng đã chọn tệp khác.
   async function handleCsvSelect(event) {
     const csvFile = event.target.files[0];
     event.target.value = "";
@@ -113,6 +116,7 @@ export function CsvIssuance({ chain, writing, permission, correction, issueBatch
     }
   }
 
+  // Điền thông tin còn thiếu và kiểm tra tính nhất quán giữa các kỳ của cùng sinh viên.
   function applyBatchIdentity() {
     if (!chain || writing || !canFillBatchIdentity) return;
     try {
