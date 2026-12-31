@@ -4,6 +4,26 @@ import { readFileSync } from "node:fs";
 import { parseTranscriptCsv } from "../frontend/src/utils/csv.js";
 import { createDocument, digestDocument, gradeSummary, parseDocument } from "#shared/transcript.js";
 import { academicTermKey, compareAcademicTerms } from "#shared/academicTerms.js";
+import { courseHeadings, summaryRows, summaryFields } from "../frontend/src/utils/transcriptLayout.js";
+
+test("CSV tiếng Việt giữ nguyên điểm, mã lớp và tổng kết theo từng học kỳ", () => {
+  const summary = summaryRows.map(pair => pair.flatMap(key =>
+    [summaryFields[key][0], key === "cumulativeGpa" ? '"7,76"' : ""]).join(","));
+  const csv = [
+    "Mã sinh viên,EPU18001,Họ và tên,Nguyễn Minh Anh,Trường,Trường Đại học Điện lực,Ngành,Công nghệ thông tin",
+    "Học kỳ,HK1", courseHeadings.join(","),
+    '1,0101002018,Pháp luật đại cương,2,"9,40",,,,"9,40",,"9,10",,"9,19",A,,Đạt', ...summary,
+    "Học kỳ,HK9", courseHeadings.join(","),
+    '60,0101004588,Đồ án tốt nghiệp,8,,,,,"8,50",,"8,80",,"8,71",A,004569 (c),Đạt', ...summary
+  ].join("\r\n");
+  const [first, last] = parseTranscriptCsv(csv);
+  assert.equal(first.courses[0].code, "0101002018");
+  assert.equal(first.courses[0].scoreHundredths, 919);
+  assert.equal(last.courses[0].scoreHundredths, 871);
+  assert.equal(last.courses[0].note, "004569 (c)");
+  assert.equal(last.cumulativeGpa, 7.76);
+  assert.throws(() => parseTranscriptCsv(csv.replace("8,71", "9,71")), e => e.errors[0].includes("Dòng 13"));
+});
 
 test("Mẫu CSV tính điểm 2–4 tín chỉ giống nhập tay", () => {
   const csv = readFileSync(new URL("../frontend/src/pages/issue/bang-diem-mau.csv", import.meta.url), "utf8");

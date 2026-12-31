@@ -1,5 +1,6 @@
 import { COURSE_DETAILS, MAX_COURSES, TERM_DETAILS, transcriptFields } from "#shared/transcript.js";
 import { calculateScores, componentKeys, validMark } from "./courseScores.js";
+import { courseHeadings, summaryFields, summaryRows } from "./transcriptLayout.js";
 
 /**
  * Parse CSV bảng điểm hàng loạt.
@@ -123,6 +124,48 @@ function parseOptionalExtra(row, idx, lineNum) {
   return extra;
 }
 
+// Chuyển từng khối học kỳ sang các dòng dữ liệu dùng chung với mẫu CSV cũ.
+function semesterRows(lines) {
+  const identity = parseCsvLine(lines[0].text);
+  const labels = ["Mã sinh viên", "Họ và tên", "Trường", "Ngành"];
+  if (labels.some((label, i) => identity[i * 2] !== label)) throw new Error("Dòng 1: sai tiêu đề thông tin sinh viên.");
+  const student = labels.map((_, i) => identity[i * 2 + 1]);
+  const columns = ["sequence", "courseCode", "courseTitle", "credits", "regular1", "regular2", "regular3", "regular4",
+    "regularAverage", "examEligible", "finalExam", "finalExam2", "score", "letterGrade", "note", "passed"];
+  const rows = [];
+  let i = 1;
+  while (i < lines.length) {
+    const [label, term] = parseCsvLine(lines[i].text);
+    if (label !== "Học kỳ" || !term) throw new Error(`Dòng ${lines[i].lineNum}: thiếu tên học kỳ.`);
+    const headings = parseCsvLine(lines[++i]?.text ?? "");
+    if (courseHeadings.some((name, j) => headings[j] !== name)) throw new Error(`Sai tiêu đề học phần của ${term}.`);
+    const start = ++i;
+    while (i < lines.length && /^\d+$/.test(parseCsvLine(lines[i].text)[0])) i++;
+    if (start === i) throw new Error(`${term} chưa có học phần.`);
+    const courses = lines.slice(start, i);
+    const summary = [];
+    for (const pair of summaryRows) {
+      const cells = parseCsvLine(lines[i++]?.text ?? "");
+      pair.forEach((key, j) => {
+        const [name, type] = summaryFields[key];
+        if (cells[2 * j] !== name) throw new Error(`${term}: thiếu mục ${name}.`);
+        const value = cells[2 * j + 1] ?? "";
+        summary.push(type === "decimal" ? value.replace(",", ".") : value);
+      });
+    }
+    for (const { text, lineNum } of courses) {
+      const cells = parseCsvLine(text);
+      if (cells[11]) throw new Error(`Dòng ${lineNum}: chưa hỗ trợ tính điểm thi lần 2.`);
+      const marks = columns.map((key, j) => {
+        const value = cells[j] ?? "";
+        return key === "score" || COURSE_DETAILS[key]?.[1] === "decimal" ? value.replace(",", ".") : value;
+      });
+      rows.push({ lineNum, cells: [...student, term, ...marks, ...summary] });
+    }
+  }
+  return { headers: ["studentId", "studentName", "institution", "program", "term", ...columns, ...summaryRows.flat()], rows };
+}
+
 export function parseTranscriptCsv(csvText) {
   const clean = csvText.replace(/^\uFEFF/, "");
   if (!clean.trim()) throw new Error("Tệp CSV trống.");
@@ -131,7 +174,9 @@ export function parseTranscriptCsv(csvText) {
     .filter(({ text }) => text.trim());
   if (lines.length < 2) throw new Error("CSV cần có dòng tiêu đề và ít nhất 1 dòng dữ liệu.");
 
-  const headers = parseCsvLine(lines[0].text).map((h) => h.toLowerCase().trim());
+  const first = parseCsvLine(lines[0].text);
+  const table = first[0] === "Mã sinh viên" ? semesterRows(lines) : { headers: first, rows: lines.slice(1) };
+  const headers = table.headers.map((h) => h.toLowerCase().trim());
   const required = ["studentid", "studentname", "institution", "program", "term",
     "coursecode", "coursetitle", "credits"];
   if (!headers.includes("score") || headers.some(h => /^regular(\d+|average)$|^finalexam$/.test(h))) {
@@ -153,9 +198,9 @@ export function parseTranscriptCsv(csvText) {
 
   const groups = new Map();
   const errors = [];
-  for (const { text, lineNum } of lines.slice(1)) {
+  for (const { text, lineNum, cells } of table.rows) {
     try {
-      const row = parseCsvLine(text);
+      const row = cells ?? parseCsvLine(text);
       if (row.length > headers.length) throw new Error("Số ô vượt quá số cột trong tiêu đề.");
       const { code, title, credits, ...student } = validateRow(row, idx, lineNum);
       function readDetails(fields) {
