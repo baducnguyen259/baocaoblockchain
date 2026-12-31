@@ -2,7 +2,7 @@
 
 [Hướng dẫn chạy ứng dụng](../README.md) · [Bộ yêu cầu Postman](Blockchain.postman_collection.json)
 
-Máy chủ chính có **28 cặp phương thức và đường dẫn**. Bản Hardhat có thêm 4 đường dẫn hoặc phương thức riêng. Có 37 ví dụ vì liên kết ví, gán khoa, chuẩn bị phát hành và phân trang mỗi phần có hai trường hợp. Đối soát có thể theo từng mã hoặc toàn bộ hồ sơ chờ.
+Máy chủ chính có **29 cặp phương thức và đường dẫn**. Bản Hardhat có thêm 4 đường dẫn hoặc phương thức riêng. Có 38 ví dụ vì liên kết ví, gán khoa, chuẩn bị phát hành và phân trang mỗi phần có hai trường hợp. Đối soát có thể theo từng mã hoặc toàn bộ hồ sơ chờ.
 
 ## Chọn máy chủ
 
@@ -75,7 +75,7 @@ Nếu dùng PowerShell trước 7.5, bỏ `-DateKind String`. Các biến còn l
 ## Luồng phát hành trên Sepolia
 
 1. Đăng nhập cán bộ, kiểm tra phiên và quyền ví. Lưu mảng tệp qua `POST /office/documents`.
-2. Với đính chính, gọi `POST /office/campus/prepare` với bản mới, mã cũ và lý do. Khi phát hành mới trên Sepolia, giao diện có thể bỏ qua bước này.
+2. Với đính chính, gửi tệp, mã cũ và lý do ở bước lưu hồ sơ. Nếu hợp đồng chỉ có hai giao dịch riêng, thực hiện bước 38 để thu hồi trước khi cấp mới.
 3. Ký giao dịch bằng MetaMask trên giao diện. Hợp đồng [TranscriptRegistry.sol](../blockchain/contracts/TranscriptRegistry.sol) có các hàm phát hành `issue`, `issueWithStudent`, `issueBatch`, thay thế `replace`, thu hồi `revoke` và quản trị `setIssuer`, `setIssuerName`. Đây là hàm hợp đồng. Proxy Sepolia chỉ nhận lệnh đọc.
 4. Chờ giao dịch thành công, đối soát qua `POST /office/confirm`, sau đó tải lại hồ sơ. Tạo liên kết chia sẻ và thu hồi liên kết là các thao tác riêng với dữ liệu ngoài chuỗi.
 
@@ -308,7 +308,7 @@ ConvertTo-Json -InputObject $body -Depth 100 -Compress | curl.exe @http -X POST 
 
 **HTTP 200** `null`
 
-400 tệp trùng, sai mã hoặc sai sổ, 403 ngoài khoa. Máy chủ trả 409 khi cùng sinh viên và kỳ đã có bản chờ hoặc bản còn hiệu lực. Để lưu bản đính chính, gửi đối tượng `{"files":[…],"previous":"0x…"}` với mã gốc của ví hiện tại.
+400 tệp trùng, sai mã hoặc sai sổ, 403 ngoài khoa. Máy chủ trả 409 khi cùng sinh viên và kỳ đã có bản chờ hoặc bản còn hiệu lực. Để lưu bản đính chính, gửi đối tượng `{"files":[…],"previous":"0x…","reason":"Sửa điểm theo biên bản"}` với mã gốc của ví hiện tại.
 
 ### 16. Kiểm tra trước phát hành
 
@@ -598,7 +598,7 @@ curl.exe @http "$baseUrl/demo-documents/$fingerprint"
 
 Sau khi đăng nhập, ứng dụng đối soát ngay, khi trình duyệt có mạng trở lại và định kỳ 45 giây khi trang còn mở. Nếu đóng trình duyệt, quá trình tiếp tục ở lần đăng nhập sau. Tài khoản cần giữ quyền phát hành và được xem hồ sơ. Hệ thống không tự ký lại.
 
-Trong mục **Hồ sơ**, xem trạng thái, liên kết giao dịch và lịch sử. Nếu có mã giao dịch, kiểm tra biên nhận trước khi quyết định xử lý. Chỉ hủy khi chắc chắn ví không còn giao dịch đang chờ. Nếu giao dịch được ghi nhận muộn, bấm **Kiểm tra lại trên chuỗi** ở bản đã hủy. Sau khi đính chính trên sổ cũ, vào **Nhật ký** để kiểm tra việc thu hồi bản gốc.
+Trong mục **Hồ sơ**, xem trạng thái, liên kết giao dịch và lịch sử. Nếu có mã giao dịch, kiểm tra biên nhận trước khi quyết định xử lý. Chỉ hủy khi chắc chắn ví không còn giao dịch đang chờ. Nếu giao dịch được ghi nhận muộn, bấm **Kiểm tra lại trên chuỗi** ở bản đã hủy. Nếu gián đoạn khi đính chính, vào **Hồ sơ → Tiếp tục đính chính** để kiểm tra và ký bước còn thiếu.
 
 Các ví dụ dùng lại `$http`, `$baseUrl` và `$fingerprint` ở đầu tài liệu. Chạy riêng từng lệnh theo tình huống. Trong Postman, đặt biến `txHash` bằng mã giao dịch của ví.
 
@@ -653,3 +653,29 @@ ConvertTo-Json -InputObject $body -Depth 100 -Compress | curl.exe @http -X POST 
 ```
 
 **HTTP 200** `null`
+
+### 38. Kiểm tra thu hồi và tiếp tục đính chính
+
+`POST /office/corrections/revoke`
+
+Dùng trên Sepolia có hai giao dịch riêng. Trước tiên, gửi tệp mới, mã gốc và lý do tới `POST /office/documents` như ví dụ 15. Ví trong phiên phải là ví đã cấp bản gốc. Hồ sơ mới có trạng thái `revoking`. Biến `$fingerprint` bên dưới là mã **bản mới**, không phải mã cần thu hồi.
+
+```powershell
+$body = @{ fingerprints = @($fingerprint) }
+ConvertTo-Json -InputObject $body -Depth 100 -Compress | curl.exe @http -X POST --data-binary "@-" "$baseUrl/office/corrections/revoke"
+```
+
+**HTTP 200** `{"step":"revoke","previous":"0x…"}`
+
+| Bước API trả về | Thao tác của ứng dụng |
+|---|---|
+| `revoke` | Ký thu hồi mã `previous` bằng MetaMask. Khi ví trả mã giao dịch, gọi lại API với trường `revokeHash` để lưu mã. |
+| `wait` | Chờ giao dịch đang xử lý, không ký lại. |
+| `issue` | Máy chủ đã thấy bản gốc bị thu hồi. Giao diện đọc lại bản gốc rồi mới yêu cầu ký cấp đúng tệp chờ. |
+| `confirm` | Bản mới đã được cấp. Đối soát qua `POST /office/confirm` mà không phát hành lại. |
+
+API không giữ khóa riêng. Chỉ việc gọi cURL không thể thay cho giao dịch thu hồi của ví. Nếu gián đoạn, vào **Hồ sơ → Tiếp tục đính chính**. Khi bản gốc đã bị thu hồi nhưng chưa cấp bản mới, sinh viên tạm thời không có bản còn hiệu lực cho kỳ đó.
+
+HTTP 403 khi sai ví, 404 khi ngoài phạm vi, 409 khi thiếu hồ sơ đính chính hợp lệ hoặc dữ liệu đã thay đổi. Hồ sơ chờ chưa có lý do phải được bổ sung ở bước 17 trước khi thu hồi.
+
+Hợp đồng có hàm `replace` vẫn thay thế nguyên tử trong một giao dịch. Nếu giao dịch thất bại thì trạng thái bản gốc giữ nguyên.

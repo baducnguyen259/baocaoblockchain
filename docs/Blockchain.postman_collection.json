@@ -4034,6 +4034,125 @@
               "body": "null"
             }
           ]
+        },
+        {
+          "name": "38. Kiểm tra thu hồi và tiếp tục đính chính",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{baseUrl}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office/corrections/revoke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office",
+                "corrections",
+                "revoke"
+              ]
+            },
+            "description": "Dùng fingerprint của bản mới đang chờ. Kiểm tra step và previous trước khi ký trên MetaMask. Có thể thêm revokeHash sau khi gửi giao dịch thu hồi. Bản mới chỉ được công nhận khi bản cũ đã bị thu hồi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fingerprints\": [\n    \"{{fingerprint}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = [\"fingerprint\"];",
+                  "const missing = required.filter(key => !pm.variables.get(key));",
+                  "if (missing.length) {",
+                  "  console.warn(\"Cần nhập biến trước khi gửi\", missing);",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "else {",
+                  "  // Giữ đúng cú pháp JSON khi giá trị chứa dấu nháy hoặc dấu gạch chéo ngược.",
+                  "  for (const key of required) {",
+                  "    if (key !== \"fileJson\" && pm.request.body.raw.includes(\"{{\" + key + \"}}\")) {",
+                  "      pm.variables.set(key, JSON.stringify(String(pm.variables.get(key))).slice(1, -1));",
+                  "    }",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phản hồi JSON hợp lệ\", () => { pm.response.json(); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{baseUrl}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/office/corrections/revoke",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "office",
+                    "corrections",
+                    "revoke"
+                  ]
+                },
+                "description": "Dùng fingerprint của bản mới đang chờ. Kiểm tra step và previous trước khi ký trên MetaMask. Có thể thêm revokeHash sau khi gửi giao dịch thu hồi. Bản mới chỉ được công nhận khi bản cũ đã bị thu hồi.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fingerprints\": [\n    \"{{fingerprint}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"step\": \"revoke\",\n  \"previous\": \"0x…\"\n}"
+            }
+          ]
         }
       ]
     }
