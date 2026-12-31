@@ -4,7 +4,7 @@ import { calculateScores, componentKeys, validMark } from "./courseScores.js";
 /**
  * Parse CSV bảng điểm hàng loạt.
  * Cột bắt buộc: studentId, studentName, institution, program, term,
- *               courseCode, courseTitle, credits, regular1…3 theo tín chỉ, finalExam
+ *               courseCode, courseTitle, credits, regular1…3 (8 tín chỉ dùng regularAverage), finalExam
  * Cột tùy chọn: cumulativeGpa, totalCreditsEarned, graduationStatus
  * Các dòng cùng studentId + term được gom thành 1 bảng điểm.
  * Mọi lỗi đều kèm số dòng CSV. Toàn bộ dữ liệu được validate trước khi
@@ -51,7 +51,7 @@ function validateRow(row, idx, lineNum) {
   if (!creditsStr) throw new Error(`Dòng ${lineNum}: ô "credits" không được để trống.`);
   const credits = Number(creditsStr);
   if (!componentKeys(credits).length) {
-    throw new Error(`Dòng ${lineNum}: số tín chỉ "${creditsStr}" không hợp lệ (cần số nguyên 2–4).`);
+    throw new Error(`Dòng ${lineNum}: số tín chỉ "${creditsStr}" không hợp lệ (chỉ nhận 2, 3, 4 hoặc 8).`);
   }
 
   return { studentId, studentName, institution, program, term, code, title, credits };
@@ -67,9 +67,12 @@ function readScore(row, idx, credits, details) {
     return null;
   }
   // Tệp cũ chỉ nhập tổng kết, không có cột cuối kỳ.
-  if (idx.finalexam === -1) {
+  if (idx.finalexam === -1 && credits !== 8) {
     if (!score || !validMark(Number(score))) throw new Error("Cần điểm tổng kết từ 0 đến 10.");
     return Math.round(Number(score) * 100);
+  }
+  if (credits === 8 && !validMark(details.regularAverage)) {
+    throw new Error("Học phần 8 tín chỉ cần điểm TB (regularAverage) từ 0 đến 10, tối đa 2 chữ số thập phân.");
   }
   const required = [...componentKeys(credits), "finalExam"];
   for (const key of keys) {
@@ -132,7 +135,8 @@ export function parseTranscriptCsv(csvText) {
   const required = ["studentid", "studentname", "institution", "program", "term",
     "coursecode", "coursetitle", "credits"];
   if (!headers.includes("score") || headers.some(h => /^regular(\d+|average)$|^finalexam$/.test(h))) {
-    required.push("regular1", "finalexam");
+    if (!headers.includes("regularaverage")) required.push("regular1");
+    required.push("finalexam");
   }
   const duplicate = headers.find((h, i) => h && headers.indexOf(h) !== i);
   if (duplicate) throw new Error(`CSV trùng cột: ${duplicate}`);

@@ -23,7 +23,7 @@ const numericExtraFields = [
 const courseFields = [
   { name: "code", label: "Mã học phần", placeholder: "BC101", maxLength: 24 },
   { name: "title", label: "Tên học phần", placeholder: "Tên học phần", maxLength: 100 },
-  { name: "credits", label: "Số tín chỉ", placeholder: "2–4", type: "number", min: 2, max: 4, step: 1 },
+  { name: "credits", label: "Số tín chỉ", placeholder: "2–4, 8", type: "number", min: 2, max: 8, step: 1 },
   { name: "score", label: "Tổng kết / 10", placeholder: "—", type: "number", min: 0, max: 10, step: 0.01 }
 ];
 
@@ -116,7 +116,8 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
       if (name === "code" || name === "title" || name === "score") return { ...row, [name]: value };
       const credits = name === "credits" ? value : row.credits;
       const details = { ...row.details };
-      if (name !== "credits") details[name] = value === "" ? undefined : Number(value);
+      if (name === "credits") delete details.regularAverage;
+      else details[name] = value === "" ? undefined : Number(value);
       const keys = componentKeys(Number(credits));
       for (const key of ["regular1", "regular2", "regular3", "regular4"]) {
         if (!keys.includes(key)) delete details[key];
@@ -163,6 +164,9 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
     const seen = new Set();
     return terms.map(({ rows, term, ...extra }, index) => {
       try {
+        if (rows.some(row => !row.original && !componentKeys(Number(row.credits)).length)) {
+          throw new Error("Số tín chỉ phải là 2, 3, 4 hoặc 8.");
+        }
         for (const key of Object.keys(extra)) {
           if (extra[key] === "") delete extra[key];
         }
@@ -454,16 +458,13 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
                       <div className="col-span-full my-2 grid gap-2 rounded-lg bg-soft p-3 text-sm">
                         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                           {[...componentKeys(Number(row.credits)), "finalExam"].map((key, index) => (
-                            <label key={key}>{key === "finalExam" ? "Cuối kỳ" : `Thành phần ${index + 1}`}
+                            <label key={key}>{key === "finalExam" ? "Cuối kỳ" : key === "regularAverage" ? "Điểm TB" : `Thành phần ${index + 1}`}
                               <input type="number" name={key} min="0" max="10" step="0.01" placeholder="0–10"
                                 required={!row.original} readOnly={issuing} value={row.details[key] ?? ""}
                                 onChange={event => updateCourse(row.id, key, event.target.value)} />
                             </label>
                           ))}
                         </div>
-                        <p className="text-muted" aria-live="polite">
-                          TB thành phần (làm tròn lên 1 chữ số) {row.details.regularAverage ?? "—"} × 30% + cuối kỳ {row.details.finalExam ?? "—"} × 70% = <strong>{row.score === "" ? "—" : row.score}</strong>
-                        </p>
                       </div>
                     )}
                   </div>

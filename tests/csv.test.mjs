@@ -18,10 +18,25 @@ test("CSV phân biệt điểm 0 với chưa có điểm và từ chối điểm
   const parse = marks => parseTranscriptCsv(header + "\nSV01,Tên,Trường,Ngành,HK1,HP01,Môn," + marks)[0].courses[0];
   assert.equal(parse("2,0,,,0").scoreHundredths, 0);
   assert.equal(parse("3,,,,,ungraded").scoreHundredths, null);
-  for (const marks of ["1,8,,,7", "5,8,8,8,7", "3,7,,,8", "2,7,8,,8", "4,7,7,7,", "2,11,,,8",
+  for (const marks of ["1,8,,,7", "5,8,8,8,7", "6,,,,,ungraded", "7,,,,,ungraded", "9,,,,,ungraded",
+    "3,7,,,8", "2,7,8,,8", "4,7,7,7,", "2,11,,,8",
     "2,7,,,8,ungraded", "2,8,,,7,,9", "2,7,,,7.123"]) {
     assert.throws(() => parse(marks), e => e instanceof AggregateError && /^Dòng 2:/.test(e.errors[0]), marks);
   }
+});
+
+test("Đồ án 8 tín chỉ cần một điểm TB và điểm thi để tính tổng kết", () => {
+  const header = "studentId,studentName,institution,program,term,courseCode,courseTitle,credits,regularAverage,finalExam,score";
+  const parse = marks => parseTranscriptCsv(header + "\nSV01,Tên,Trường,CNTT,HK9,0101004588,Đồ án tốt nghiệp,8," + marks)[0].courses[0];
+  const course = parse("8,9,8.7");
+  assert.equal(course.regularAverage, 8);
+  assert.equal(course.finalExam, 9);
+  assert.equal(course.scoreHundredths, 870);
+  assert.equal(parse("0,0,").scoreHundredths, 0);
+  for (const marks of [",9,", "8,,", "8,,9", "8,9,7", "11,9,", "8,7.111,"]) {
+    assert.throws(() => parse(marks), AggregateError);
+  }
+  assert.throws(() => parseTranscriptCsv(header + ",regular1\nSV01,Tên,Trường,CNTT,HK9,HP09,Đồ án,8,8,9,,7"), AggregateError);
 });
 
 test("CSV reports errors across separate physical lines before returning a batch", () => {

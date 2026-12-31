@@ -9,6 +9,11 @@ test("2–4 tín chỉ cần lần lượt 1–3 điểm thành phần và đi�
   assert.deepEqual(calculateScores(2, { regular1: 7.01, finalExam: 8.25 }), { regularAverage: 7.1, score: 7.91 });
 });
 
+test("8 tín chỉ giữ nguyên điểm TB nhập trực tiếp và chờ điểm thi", () => {
+  assert.deepEqual(calculateScores(8, { regularAverage: 8.25 }), { regularAverage: 8.25, score: "" });
+  assert.deepEqual(calculateScores(8, { regularAverage: 8.25, finalExam: 9 }), { regularAverage: 8.25, score: 8.78 });
+});
+
 test("Thiếu điểm, sai thang điểm hoặc sai tín chỉ thì chưa có tổng kết", () => {
   const marks = { regular1: 8, finalExam: 9 };
   for (const credits of [1, 3, 4, 5, 2.5]) assert.equal(calculateScores(credits, marks).score, "");
