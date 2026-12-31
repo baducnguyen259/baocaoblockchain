@@ -8,6 +8,7 @@ import { transcriptSharing } from "./backend/routes/transcript-sharing.mjs";
 import { createSepoliaRpc } from "./backend/routes/sepolia-rpc.mjs";
 import { SEPOLIA_RPC_URL } from "./shared/sepolia.js";
 
+/** Gắn đường dẫn RPC Sepolia vào Vite khi có cấu hình triển khai và đang chạy ngoài chế độ demo. */
 function installSepoliaRpc(server) {
   if (server.config.mode === "demo") return;
   const file = new URL("./frontend/public/deployment.json", import.meta.url);

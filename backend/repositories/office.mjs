@@ -2,14 +2,17 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
 
+/** Băm mã phiên để lưu và tra cứu phiên trong PostgreSQL. */
 const hashToken = (token) => createHash("sha256").update(token).digest("hex");
 
 // null cho toàn sổ, danh sách rỗng không khớp sinh viên nào. Lọc trước khi phân trang.
 const studentScope = parameter => `(${parameter}::jsonb IS NULL OR
   jsonb_build_array(file->'transcript'->>'institution', file->'transcript'->>'studentId')
   IN (SELECT value FROM jsonb_array_elements(${parameter}::jsonb)))`;
+/** Chuyển danh sách sinh viên sang JSON và giữ null cho trường hợp được xem toàn sổ. */
 const encodeScope = scope => scope === null ? null : JSON.stringify(scope ?? []);
 
+/** Mở nhóm kết nối PostgreSQL và khởi tạo các bảng của Phòng đào tạo. */
 export async function openOfficeStore(connectionString) {
   if (!connectionString) throw new Error("Cần cấu hình DATABASE_URL.");
   const db = new pg.Pool({ connectionString, connectionTimeoutMillis: 5000 });
@@ -22,7 +25,9 @@ export async function openOfficeStore(connectionString) {
     throw error;
   }
   return {
+    // Đóng nhóm kết nối khi dịch vụ dừng.
     close: () => db.end(),
+    // Liệt kê tài khoản theo tên đăng nhập, loại trừ ví quản trị.
     async registrars(administrator) {
       const { rows } = await db.query(
         "SELECT username, wallet, faculty FROM office_staff WHERE wallet IS NULL OR lower(wallet) <> lower($1) ORDER BY username",
@@ -30,6 +35,7 @@ export async function openOfficeStore(connectionString) {
       );
       return rows;
     },
+    // Tạo tài khoản giảng viên nếu tên đăng nhập chưa được sử dụng.
     async createRegistrar(username, passwordHash, faculty) {
       const { rows } = await db.query(`
         INSERT INTO office_staff (username, password_hash, faculty) VALUES ($1, $2, $3)
@@ -37,6 +43,7 @@ export async function openOfficeStore(connectionString) {
       `, [username, passwordHash, faculty]);
       return rows[0];
     },
+    // Chỉ gán hoặc gỡ khoa khi khoa cũ vẫn khớp và tài khoản không phải quản trị viên.
     async assignFaculty(username, faculty, administrator, previous) {
       const { rowCount } = await db.query(`
         UPDATE office_staff SET faculty = $2 WHERE username = $1 AND faculty IS NOT DISTINCT FROM $4
@@ -44,6 +51,7 @@ export async function openOfficeStore(connectionString) {
       `, [username, faculty, administrator, previous]);
       return rowCount === 1;
     },
+    // Khóa bảng trong giao dịch để tránh hai tài khoản cùng liên kết một ví.
     async linkWallet(username, wallet) {
       const client = await db.connect();
       try {
@@ -63,6 +71,7 @@ export async function openOfficeStore(connectionString) {
         client.release();
       }
     },
+    // Tạo hoặc cập nhật tài khoản và hủy các phiên cũ trong cùng một giao dịch.
     async provision(username, passwordHash, wallet) {
       const client = await db.connect();
       try {
@@ -80,10 +89,12 @@ export async function openOfficeStore(connectionString) {
         client.release();
       }
     },
+    // Tra thông tin tài khoản theo tên đăng nhập để kiểm tra mật khẩu.
     async credentials(username) {
       const { rows } = await db.query("SELECT * FROM office_staff WHERE username = $1", [username]);
       return rows[0];
     },
+    // Chỉ tạo phiên nếu mật khẩu và ví vẫn khớp với lúc xác thực.
     async login(token, staff, expiresAt) {
       await db.query("DELETE FROM office_sessions WHERE expires_at <= now()");
       const { rowCount } = await db.query(`
@@ -93,6 +104,7 @@ export async function openOfficeStore(connectionString) {
       `, [hashToken(token), expiresAt, staff.username, staff.password_hash, staff.wallet]);
       return rowCount === 1;
     },
+    // Lấy ví và khoa hiện tại của tài khoản nếu phiên còn hạn.
     async session(token) {
       const { rows } = await db.query(`
         SELECT staff.username, staff.wallet, staff.faculty FROM office_sessions sessions
@@ -101,9 +113,11 @@ export async function openOfficeStore(connectionString) {
       `, [hashToken(token)]);
       return rows[0];
     },
+    // Xóa phiên tương ứng với mã đăng xuất.
     async logout(token) {
       await db.query("DELETE FROM office_sessions WHERE token_hash = $1", [hashToken(token)]);
     },
+    // Lưu các bảng điểm chờ xác nhận và bỏ qua bản ghi trùng.
     async stage(registryId, staff, files) {
       await db.query(`
         INSERT INTO office_transcripts (registry_id, fingerprint, wallet, created_by, file)
@@ -111,12 +125,14 @@ export async function openOfficeStore(connectionString) {
         ON CONFLICT DO NOTHING
       `, [registryId, staff.wallet, staff.username, JSON.stringify(files)]);
     },
+    // Ghi thời điểm xác nhận cho các mã chưa xác nhận thuộc đúng sổ và ví.
     async confirm(registryId, wallet, fingerprints) {
       await db.query(`
         UPDATE office_transcripts SET confirmed_at = now()
         WHERE registry_id = $1 AND wallet = $2 AND fingerprint = ANY($3::text[]) AND confirmed_at IS NULL
       `, [registryId, wallet, fingerprints]);
     },
+    // Lọc theo quyền, ưu tiên bản đã xác nhận cho mỗi mã rồi lấy tối đa 51 dòng để phân trang.
     async list(registryId, before, scope) {
       const { rows } = await db.query(`
         SELECT fingerprint, wallet, created_by AS "createdBy", file->'transcript'->>'studentId' AS "studentId",
@@ -132,6 +148,7 @@ export async function openOfficeStore(connectionString) {
       `, [registryId, before?.createdAt ?? null, before?.fingerprint ?? null, encodeScope(scope)]);
       return rows;
     },
+    // Lấy các tệp đã xác nhận trong phạm vi cho phép theo thứ tự tạo.
     async confirmed(registryId, scope) {
       const { rows } = await db.query(`
         SELECT file FROM office_transcripts WHERE registry_id=$1 AND confirmed_at IS NOT NULL
@@ -139,6 +156,7 @@ export async function openOfficeStore(connectionString) {
       `, [registryId, encodeScope(scope)]);
       return rows.map(row => row.file);
     },
+    // Tra tệp theo sổ và mã xác thực trong phạm vi cho phép, ưu tiên bản đã xác nhận.
     async document(registryId, fingerprint, scope) {
       const { rows } = await db.query(`
         SELECT file FROM office_transcripts WHERE registry_id = $1 AND fingerprint = $2

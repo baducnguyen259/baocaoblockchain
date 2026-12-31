@@ -14,6 +14,7 @@ test("Mẫu CSV tính điểm 2–4 tín chỉ giống nhập tay", () => {
 
 test("CSV phân biệt điểm 0 với chưa có điểm và từ chối điểm sai, thiếu, thừa", () => {
   const header = "studentId,studentName,institution,program,term,courseCode,courseTitle,credits,regular1,regular2,regular3,finalExam,gradeStatus,score";
+  // Ghép các cột điểm vào một dòng CSV mẫu rồi lấy học phần đầu tiên sau khi đọc.
   const parse = marks => parseTranscriptCsv(header + "\nSV01,Tên,Trường,Ngành,HK1,HP01,Môn," + marks)[0].courses[0];
   assert.equal(parse("2,0,,,0").scoreHundredths, 0);
   assert.equal(parse("3,,,,,ungraded").scoreHundredths, null);

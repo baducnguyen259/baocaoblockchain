@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { cumulativeGpa4, gpa } from "../shared/gpa.js";
 
 test("GPA includes zero and uses graded credits only", () => {
+  // Tạo học phần mẫu với điểm và số tín chỉ để kiểm tra cách tính GPA.
   const row = (scoreHundredths, credits = 1) => ({ scoreHundredths, credits });
   assert.equal(gpa([row(null)]), "Chưa có điểm");
   assert.equal(gpa([row(850,3),row(0),row(null,5)]), "6.38/10 · 3.00/4 · Khá");

@@ -1,5 +1,6 @@
 import { gradeSummary } from "./transcript.js";
 
+/** Quy đổi điểm từng môn sang hệ 4, tính trung bình theo tín chỉ và xếp loại. */
 export function gradePointDetails(courses) {
   let credits = 0, points = 0;
   for (const { scoreHundredths: score, credits: weight } of courses) {
@@ -14,6 +15,7 @@ export function gradePointDetails(courses) {
   return { value, rank };
 }
 
+/** Định dạng điểm trung bình hệ 10, hệ 4 và xếp loại để hiển thị. */
 export function gpa(courses) {
   const { average } = gradeSummary(courses);
   const { value, rank } = gradePointDetails(courses);
@@ -21,6 +23,7 @@ export function gpa(courses) {
   return average.toFixed(2) + "/10 · " + value.toFixed(2) + "/4 · " + rank;
 }
 
+/** Tính GPA tích lũy theo số tín chỉ đã có điểm, ưu tiên GPA học kỳ được cung cấp. */
 export function cumulativeGpa4(terms) {
   let points = 0, credits = 0;
   for (const { courses, termGpa4 } of terms) {

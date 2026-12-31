@@ -14,6 +14,7 @@ const provider = await openSepoliaProvider();
 const path = "/" + randomUUID();
 let saving = false;
 
+// Phục vụ trang ký bằng ví và kiểm tra giao dịch triển khai trước khi lưu cấu hình Sepolia.
 const server = createServer(async (request, response) => {
   response.setHeader("Cache-Control", "no-store");
   response.setHeader("Referrer-Policy", "no-referrer");

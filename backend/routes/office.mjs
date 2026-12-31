@@ -4,6 +4,7 @@ import { linkWallet, registrars } from "../controllers/registrars.mjs";
 import { fail, send } from "../middlewares/http.mjs";
 import { createSession, sessionToken } from "../middlewares/session.mjs";
 
+/** Kiểm tra nguồn gửi yêu cầu và cho phép thêm địa chỉ localhost tương ứng trong bản demo. */
 export function validOfficeOrigin(headers, origin, demoCookie) {
   if (headers.origin === origin) return true;
   if (!demoCookie) return false;

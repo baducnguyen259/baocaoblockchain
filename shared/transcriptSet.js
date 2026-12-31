@@ -1,6 +1,7 @@
 import { concat, decodeBase64, encodeBase64, hexlify } from "ethers";
 import { academicTermKey, compareAcademicTerms, MAX_TERMS } from "#shared/academicTerms.js";
 
+/** Kiểm tra các tệp cùng trường, cùng sinh viên và không trùng học kỳ rồi sắp xếp theo thời gian. */
 export function orderedFiles(files) {
   if (!files.length || files.length > MAX_TERMS) throw new Error(`Cần chọn từ 1 đến ${MAX_TERMS} học kỳ.`);
   const { studentId, institution } = files[0].transcript;
@@ -16,13 +17,14 @@ export function orderedFiles(files) {
   return [...files].sort((a, b) => compareAcademicTerms(a.transcript.term, b.transcript.term));
 }
 
-// Pack the 32-byte fingerprints into one URL-safe QR payload, with no student data.
+// Giữ nguyên mã đơn hoặc gộp nhiều mã xác thực thành chuỗi dùng trong URL của mã QR.
 export function setCode(files) {
   if (files.length === 1) return files[0].fingerprint;
   const bytes = concat(files.map((file) => file.fingerprint));
   return "set_" + encodeBase64(bytes).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 
+/** Tách mã đơn hoặc mã bộ thành danh sách mã xác thực, trả về mảng rỗng nếu sai định dạng hoặc trùng mã. */
 export function readSetCode(code) {
   if (/^0x[\da-f]{64}$/iu.test(code)) return [code.toLowerCase()];
   if (!/^set_[\w-]+$/u.test(code) || code.length > 4 + Math.ceil(MAX_TERMS * 32 * 4 / 3)) return [];

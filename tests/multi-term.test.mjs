@@ -23,11 +23,14 @@ test("one batch and one verification link cover eight semesters from CSV", async
   const chain = {
     config: { registryId },
     isLive: false,
+    // Ghi lại thứ tự các mã xác thực trong từng lô phát hành.
     issueBatch: async (account, items) => batches.push(items.map((item) => item.fingerprint)),
+    // Mô phỏng lưu các tệp đã phát hành vào bộ nhớ.
     saveDocuments: async (issued) => {
       for (const file of issued) documents.set(file.fingerprint, file);
       return true;
     },
+    // Tra lại tệp theo mã xác thực để kiểm tra kết quả xác minh nhiều học kỳ.
     readDocument: async (fingerprint) => documents.get(fingerprint)
   };
   const hashes = files.map((file) => file.fingerprint);

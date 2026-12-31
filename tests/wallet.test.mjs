@@ -8,6 +8,7 @@ test("choosing a different MetaMask account requests account permissions and rea
   const other = "0x" + "22".repeat(20);
   let selected = current;
   const wallet = {
+    // Mô phỏng MetaMask đổi tài khoản khi ứng dụng yêu cầu cấp lại quyền truy cập.
     async request({ method, params }) {
       if (method === "wallet_requestPermissions") {
         assert.deepEqual(params, [{ eth_accounts: {} }]);

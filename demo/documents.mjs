@@ -1,5 +1,6 @@
 import { digestDocument, MAX_FILE_BYTES, parseDocument } from "#shared/transcript.js";
 
+/** Tạo bộ xử lý đọc và lưu tệp demo theo quyền của ví và khoa của giảng viên. */
 export function demoDocumentRoutes(registry, registryId, documents, { currentStaff, campus }) {
   return async (request, response) => {
     response.setHeader("Cache-Control", "no-store");

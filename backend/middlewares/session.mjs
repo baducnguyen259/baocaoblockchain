@@ -47,12 +47,14 @@ export function createSession({ store, registry, origin, demoCookie }) {
       `${cookie}=${token}; Max-Age=${maxAge}; Path=/; HttpOnly; SameSite=Strict${secure ? "; Secure" : ""}`);
   }
 
+  // Kiểm tra quyền phát hành để xác định tài khoản đã sẵn sàng hay còn chờ cấp quyền.
   async function sessionInfo({ username, wallet }) {
     if (wallet && await registry.canIssue(wallet)) return { username, wallet };
     if (demoCookie) throw fail(403, "Tài khoản chưa được cấp quyền phát hành.");
     return { username, wallet, pending: true };
   }
 
+  // Kiểm tra giới hạn đăng nhập và mật khẩu trước khi tạo phiên và đặt cookie.
   async function login(request, response) {
     const data = await readJson(request);
     const username = typeof data?.username === "string" ? data.username.trim().toLowerCase() : "";

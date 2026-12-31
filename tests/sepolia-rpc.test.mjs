@@ -14,10 +14,12 @@ test("Sepolia forwards registry reads only and rejects a mixed batch before forw
     return Response.json(JSON.parse(options.body));
   });
   const handler = createSepoliaRpc("https://rpc.example", address);
+  // Gửi nội dung RPC giả lập qua bộ chuyển tiếp và thu lại phản hồi để kiểm tra.
   async function request(body) {
     const req = Readable.from([Buffer.from(JSON.stringify(body))]);
     req.method = "POST";
     req.headers = { "content-type":"application/json", cookie:"private" };
+    // Ghi lại mã HTTP và đọc nội dung JSON khi bộ chuyển tiếp kết thúc phản hồi.
     const res = { writeHead(code) { this.status = code; }, end(data) { this.data = JSON.parse(data); } };
     await handler(req,res);
     return res;

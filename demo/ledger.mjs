@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { Contract, Transaction } from "ethers";
 import { deployRegistry } from "../blockchain/scripts/deploy.mjs";
 
+/** Phát lại các giao dịch đã lưu để khôi phục sổ demo hoặc triển khai sổ khi chạy lần đầu. */
 export async function restoreLedger(client, office, registrar) {
   const root = resolve(process.env.DEMO_DATA_DIR || "database/demo");
   mkdirSync(root, { recursive: true });
@@ -17,6 +18,7 @@ export async function restoreLedger(client, office, registrar) {
   const saved = db.prepare("SELECT value FROM settings WHERE name='deployment'").get();
   let registry, deployment;
   let height = 0;
+  // Lưu giao dịch và thời điểm của từng khối mới theo thứ tự chiều cao khối.
   async function checkpoint() {
     const last = await client.getBlockNumber();
     while (height < last) {
@@ -47,8 +49,10 @@ export async function restoreLedger(client, office, registrar) {
     db.exec("COMMIT");
   }
   await client.send("evm_setNextBlockTimestamp", [Math.max(Math.floor(Date.now()/1000), (await client.getBlock("latest")).timestamp + 1)]);
+  // Nạp dữ liệu từ bảng SQLite vào Map và đồng bộ các lần ghi tiếp theo.
   function collection(table) {
     const map = new Map(db.prepare("SELECT * FROM " + table).all().map(row => [row.id, JSON.parse(row.value)]));
+    // Ghi dữ liệu vào SQLite trước khi cập nhật bản sao trong bộ nhớ.
     map.set = (id, value) => {
       db.prepare("INSERT OR REPLACE INTO " + table + " VALUES(?,?)").run(id, JSON.stringify(value));
       return Map.prototype.set.call(map, id, value);
@@ -57,6 +61,7 @@ export async function restoreLedger(client, office, registrar) {
   }
   let writes = Promise.resolve();
   return { registry, deployment, lock, documents: collection("files"), users: collection("users"),
+    // Xếp các lần lưu nối tiếp nhau để tránh ghi cùng một khối hai lần.
     save() { writes = writes.catch(() => {}).then(checkpoint); return writes; }
   };
 }

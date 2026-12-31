@@ -50,6 +50,7 @@ export async function shareRoutes(request, response) {
       if (!isShareCode(value?.code)) return send(response, 400, null);
       const target = sharePath(value.code);
       const stored = JSON.parse(readFileSync(target, "utf8"));
+      // Ghi vào tệp tạm rồi thay tệp cũ để cập nhật lượt xem hoặc trạng thái thu hồi.
       function save() {
         const temp = target + ".tmp";
         writeFileSync(temp, JSON.stringify(stored), { mode: 0o600 });

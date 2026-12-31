@@ -3,6 +3,7 @@ import { getAddress, isAddress, verifyMessage, ZeroAddress } from "ethers";
 import { fail, readJson, send } from "../middlewares/http.mjs";
 import { hashPassword, OFFICE_USER } from "../services/password.mjs";
 
+/** Cho phép Phòng đào tạo xem, tạo tài khoản giảng viên và gán hoặc gỡ khoa. */
 export async function registrars(request, response, { store, registry, demoCookie }, staff, campus, assign) {
   const administrator = await registry.administrator();
   if (staff.wallet !== administrator) throw fail(403, "Chỉ Phòng đào tạo được cấp tài khoản giảng viên.");
@@ -33,6 +34,7 @@ export async function registrars(request, response, { store, registry, demoCooki
   return send(response, 201, created);
 }
 
+/** Tạo thông điệp gắn với phiên đăng nhập rồi kiểm tra chữ ký trước khi liên kết ví. */
 export async function linkWallet(request, response, { store, registry, origin, registryId }, staff, token) {
   if (staff.wallet) throw fail(409, "Tài khoản đã liên kết ví.");
   const { wallet, signature } = await readJson(request) ?? {};

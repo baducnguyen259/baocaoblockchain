@@ -1,9 +1,11 @@
 import { Contract, JsonRpcProvider, ZeroAddress } from "ethers";
 
+/** Tạo các hàm đọc sổ bảng điểm qua kết nối RPC của Phòng đào tạo. */
 export function officeRegistry(deployment, rpcUrl) {
   const provider = new JsonRpcProvider(rpcUrl, undefined, { cacheTimeout: -1 });
   const registry = new Contract(deployment.address, deployment.abi, provider);
   let verified;
+  // Đối chiếu mã mạng và mã sổ với cấu hình, cho phép thử lại nếu kiểm tra thất bại.
   async function verifyRegistry() {
     verified ??= Promise.all([provider.getNetwork(), registry.registryId()]).then(([network, id]) => {
       if (network.chainId !== BigInt(deployment.chainId) || id !== deployment.registryId) {
@@ -16,23 +18,28 @@ export function officeRegistry(deployment, rpcUrl) {
     return verified;
   }
   return {
+    // Đọc bản ghi phát hành và thu hồi theo mã xác thực.
     async record(fp) {
       await verifyRegistry();
       return registry.records(fp);
     },
+    // Lấy địa chỉ ví quản trị của hợp đồng.
     async administrator() {
       await verifyRegistry();
       return registry.administrator();
     },
+    // Kiểm tra ví có quyền phát hành bảng điểm hay không.
     async canIssue(wallet) {
       await verifyRegistry();
       return registry.authorizedIssuers(wallet);
     },
+    // Trả về ví phát hành hoặc null nếu mã chưa được ghi vào sổ.
     async issuer(fingerprint) {
       await verifyRegistry();
       const { issuer } = await registry.records(fingerprint);
       return issuer === ZeroAddress ? null : issuer;
     },
+    // Đóng kết nối RPC và giải phóng tài nguyên của nhà cung cấp.
     close: () => provider.destroy()
   };
 }

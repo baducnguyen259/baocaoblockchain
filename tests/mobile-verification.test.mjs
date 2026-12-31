@@ -12,6 +12,7 @@ test("Wi-Fi verification renders ordered results and exposes only the read-only 
     courses: [{ code: "IT01", title: "Toán & <script>", credits: 3, scoreHundredths: n === 1 ? 0 : 850 }]
   }, registryId));
   const registry = {
+    // Giả lập hai bản ghi có cùng ví phát hành và chỉ đánh dấu bản đầu tiên đã thu hồi.
     records: async (hash) => ({
       issuer: "0x" + "11".repeat(20), issuedAt: 1700000000n,
       revokedAt: hash === files[0].fingerprint ? 1700011111n : 0n

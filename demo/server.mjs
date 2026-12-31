@@ -14,6 +14,7 @@ let client;
 let web;
 let mobile;
 
+/** Đóng trang xác minh di động, kết nối blockchain và các máy chủ demo. */
 async function stop() {
   mobile?.close();
   client?.destroy();
@@ -56,6 +57,7 @@ try {
     },
     plugins: [{
       name: "transcript-demo-deployment",
+      // Đăng ký các đường dẫn cho API, RPC, tệp bảng điểm và cấu hình demo trên Vite.
       configureServer(server) {
         server.middlewares.use("/office", officeRoutes.api);
         server.middlewares.use("/rpc", officeRoutes.rpc);

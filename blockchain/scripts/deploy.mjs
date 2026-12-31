@@ -6,6 +6,7 @@ import solc from "solc";
 const CACHE_DIR = new URL("../artifacts/", import.meta.url);
 const CACHE_FILE = new URL("../artifacts/TranscriptRegistry.cache.json", import.meta.url);
 
+/** Biên dịch hợp đồng để lấy ABI và bytecode, dùng lại kết quả nếu mã nguồn chưa đổi. */
 async function compileContract() {
   const file = "TranscriptRegistry.sol";
   const content = await readFile(new URL(`../contracts/${file}`, import.meta.url), "utf8");
@@ -35,12 +36,14 @@ async function compileContract() {
   return artifact;
 }
 
+/** Tạo mã sổ ngẫu nhiên và chuẩn bị đối tượng triển khai hợp đồng. */
 export async function prepareRegistry() {
   const { abi, evm } = await compileContract();
   const registryId = hexlify(randomBytes(32));
   return { registryId, abi, factory: new ContractFactory(abi, evm.bytecode.object) };
 }
 
+/** Triển khai bằng ví được cung cấp, chờ xác nhận rồi trả về hợp đồng và cấu hình sổ. */
 export async function deployRegistry(signer) {
   const { registryId, abi, factory } = await prepareRegistry();
   const registry = await factory.connect(signer).deploy(registryId);

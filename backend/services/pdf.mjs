@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { gpa } from "#shared/gpa.js";
 
 const resolve = createRequire(import.meta.url).resolve;
+/** Tạo tệp PDF chứa thông tin sinh viên, điểm học phần và mã QR xác thực. */
 export async function transcriptPdf(file, origin) {
   const doc = new PDFDocument({ size: "A4", margin: 48 });
   const chunks = [];
@@ -24,6 +25,7 @@ export async function transcriptPdf(file, origin) {
     .fillColor("#18304b").text(studentName + "  /  " + studentId, { width: 380 })
     .text(program, { width: 380 }).text(term, { width: 380 });
   doc.y = Math.max(doc.y + 20, 162);
+  // Vẽ một hàng theo chiều cao ô dài nhất và chuyển trang nếu thiếu chỗ.
   function row(code, title, credits, score) {
     const values = [code, title, String(credits), score];
     const widths = [92, 285, 46, 60];

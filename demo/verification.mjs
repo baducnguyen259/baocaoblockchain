@@ -7,7 +7,7 @@ import { buildStandalonePage } from "../frontend/standalone.mjs";
 import { digestDocument } from "#shared/transcript.js";
 import { orderedFiles, readSetCode } from "#shared/transcriptSet.js";
 
-// The Wi-Fi listener exposes only the read-only result, never Vite or Hardhat RPC.
+// Chỉ phục vụ trang xác minh và tài nguyên tĩnh qua Wi-Fi, không mở quyền truy cập Vite hay RPC.
 export async function startMobileVerification(host, port, registry, registryId, documents) {
   const component = fileURLToPath(new URL("../frontend/src/pages/MobileVerification.jsx", import.meta.url));
   const { module: { renderPage } } = await runnerImport(component);

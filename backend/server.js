@@ -71,6 +71,7 @@ async function serve(request, response) {
   else createReadStream(file).on("error", () => response.destroy()).pipe(response);
 }
 
+// Chuyển yêu cầu cho hàm serve và xử lý lỗi chưa được bắt khi phục vụ yêu cầu.
 const server = createServer((request, response) => {
   serve(request, response).catch((error) => {
     if (response.headersSent) response.destroy();

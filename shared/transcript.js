@@ -31,6 +31,7 @@ export const TERM_DETAILS = {
   academicStatus: ["Xử lý học vụ", "text", 100]
 };
 
+/** Từ chối dữ liệu thiếu trường bắt buộc hoặc chứa trường ngoài danh sách cho phép. */
 function requireFields(value, names, optional = BASIC_EXTRAS) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("Tệp bảng điểm có trường dữ liệu thiếu hoặc không đúng định dạng.");
@@ -43,6 +44,7 @@ function requireFields(value, names, optional = BASIC_EXTRAS) {
   }
 }
 
+/** Kiểm tra độ dài và loại bỏ đầu vào rỗng, có khoảng trắng ở hai đầu hoặc ký tự điều khiển. */
 function text(value, label, maxLength = 100) {
   if (typeof value !== "string" || !value.trim() || value !== value.trim() ||
       value.length > maxLength || /[\u0000-\u001f\u007f]/u.test(value)) {
@@ -51,6 +53,7 @@ function text(value, label, maxLength = 100) {
   return value;
 }
 
+/** Kiểm tra giá trị là số nguyên trong khoảng cho phép, tính cả hai đầu mút. */
 function integer(value, min, max, label) {
   if (!Number.isInteger(value) || value < min || value > max) {
     throw new Error(`${label} phải nằm trong khoảng ${min} đến ${max}.`);
@@ -58,6 +61,7 @@ function integer(value, min, max, label) {
   return value;
 }
 
+/** Kiểm tra các trường tùy chọn có mặt và làm tròn số thập phân đến hai chữ số. */
 function optionalDetails(value, fields) {
   const details = {};
   for (const [key, [label, type, max]] of Object.entries(fields)) {
@@ -75,6 +79,7 @@ function optionalDetails(value, fields) {
   return details;
 }
 
+/** Kiểm tra thông tin sinh viên, học kỳ và học phần rồi dựng lại bảng điểm theo cấu trúc chuẩn. */
 export function transcriptFields(value) {
   requireFields(value, ["institution", "studentId", "studentName", "program", "term", "courses"],
     [...BASIC_EXTRAS, ...Object.keys(TERM_DETAILS)]);
@@ -146,6 +151,7 @@ export function hashStudentId(studentId, registryId) {
   return sha256(toUtf8Bytes(`${registryId}:${normalized}`));
 }
 
+/** Tính mã SHA-256 từ phiên bản, mã sổ, nonce và bảng điểm đã chuẩn hóa. */
 export function digestDocument(document) {
   const payload = {
     version: document.version,
@@ -156,6 +162,7 @@ export function digestDocument(document) {
   return sha256(toUtf8Bytes(JSON.stringify(payload)));
 }
 
+/** Tạo tệp bảng điểm với nonce ngẫu nhiên và mã xác thực riêng. */
 export function createDocument(transcript, registryId) {
   const document = {
     version: 1,
@@ -166,6 +173,7 @@ export function createDocument(transcript, registryId) {
   return { ...document, fingerprint: digestDocument(document) };
 }
 
+/** Kiểm tra cấu trúc tệp và định dạng các mã trước khi chuẩn hóa nội dung bảng điểm. */
 export function parseDocument(value) {
   requireFields(value, ["version", "registryId", "nonce", "transcript", "fingerprint"]);
   if (value.version !== 1 || [value.registryId, value.nonce, value.fingerprint]
@@ -175,6 +183,7 @@ export function parseDocument(value) {
   return { ...value, transcript: transcriptFields(value.transcript) };
 }
 
+/** Cộng tín chỉ của mọi môn và chỉ tính trung bình hệ 10 trên các môn đã có điểm. */
 export function gradeSummary(courses) {
   const credits = courses.reduce((sum, course) => sum + course.credits, 0);
   const graded = courses.filter(({ scoreHundredths }) => scoreHundredths !== null);

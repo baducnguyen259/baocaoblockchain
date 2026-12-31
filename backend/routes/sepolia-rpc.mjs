@@ -1,7 +1,9 @@
 import { readJson, send } from "../middlewares/http.mjs";
 
+/** Tạo bộ chuyển tiếp các yêu cầu đọc dữ liệu Sepolia cho hợp đồng đã cấu hình. */
 export function createSepoliaRpc(url, address) {
   const registry = address.toLowerCase();
+  // Kiểm tra phương thức RPC, tham số và địa chỉ hợp đồng khi gọi hàm hoặc đọc nhật ký.
   function allowed(call) {
     if (call?.jsonrpc !== "2.0" || !Array.isArray(call.params)) return false;
     const [first, second] = call.params;
@@ -23,6 +25,7 @@ export function createSepoliaRpc(url, address) {
     }
   }
 
+  // Chỉ chuyển tiếp lô từ 1 đến 100 lệnh hợp lệ và giới hạn thời gian chờ ở 20 giây.
   return async function sepoliaRpc(request, response) {
     if (request.method !== "POST") return send(response, 405, null);
     try {
