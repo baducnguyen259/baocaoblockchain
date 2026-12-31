@@ -20,7 +20,7 @@ function renderPage(sheet, canvas) {
   return sheet.render({ canvas, viewport });
 }
 
-// Cho phép xem từng trang, tải xuống và in PDF của các học kỳ đã chọn.
+// Cho phép xem từng trang, tải xuống và in PDF của toàn bộ học kỳ của sinh viên.
 export default function PdfPreview({ files, issued, chain, canExport }) {
   const [pdf, setPdf] = useState(null);
   const [error, setError] = useState("");
@@ -39,7 +39,7 @@ export default function PdfPreview({ files, issued, chain, canExport }) {
       if (issued) {
         const records = await Promise.all(files.map(file => chain.lookup(file.fingerprint)));
         if (records.some(record => !record || record.revokedAt)) {
-          throw new Error("Có học kỳ chưa được xác nhận hoặc đã bị thu hồi. Hãy kiểm tra lại các kỳ đã chọn.");
+          throw new Error("Có học kỳ chưa được xác nhận hoặc đã bị thu hồi. Hãy kiểm tra lại các học kỳ trong tệp.");
         }
       }
       if (disposed) return;

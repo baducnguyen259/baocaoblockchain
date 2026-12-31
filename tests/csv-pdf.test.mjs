@@ -46,15 +46,28 @@ test("PDF nháp một kỳ có điểm tiếng Việt, không chứa mã QR ho�
   assert.deepEqual(pages[0].links, []);
 });
 
-test("PDF đã cấp sắp đúng thứ tự các kỳ đã chọn và gắn QR cùng liên kết xác minh", async () => {
+test("PDF đã cấp sắp đúng thứ tự các kỳ trong cùng một tài liệu và gắn QR cùng liên kết xác minh", async () => {
   const url = "https://example.org/?f=" + setCode([files[0], files[2]]);
   const pages = await readPages([files[2], files[0]], url);
-  assert.deepEqual(pages.map(page => page.text.match(/HK\d+/)[0]), ["HK1", "HK9"]);
+  assert.equal(pages.length, 1);
+  assert.match(pages[0].text, /BẢNG ĐIỂM TỔNG HỢP.*HK1.*HK9/);
   for (const page of pages) {
     assert.doesNotMatch(page.text, /BẢN NHÁP|HK2/);
     assert.ok(page.links.includes(url));
     assert.ok(page.image);
   }
+});
+
+test("In chung 60 học phần trong 9 kỳ theo thứ tự và không mất dòng khi sang trang", async () => {
+  const terms = [6,10,8,8,7,8,8,3,2].map((count, i) => ({
+    transcript: { ...files[0].transcript, term: "HK" + (i + 1),
+      courses: Array.from({ length: count }, (_, j) => ({ ...files[0].transcript.courses[0], code: "HP" + i + "-" + j })) }
+  }));
+  const pages = await readPages([...terms].reverse());
+  const text = pages.map(page => page.text).join(" ");
+  assert.ok(pages.length > 1 && pages.length < 9);
+  assert.deepEqual(text.match(/HP\d-\d/g), terms.flatMap(t => t.transcript.courses.map(c => c.code)));
+  assert.equal(text.match(/BẢNG ĐIỂM TỔNG HỢP/g).length, 1);
 });
 
 test("Không gộp bảng điểm của hai sinh viên vào một PDF", async () => {

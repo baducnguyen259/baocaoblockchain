@@ -13,7 +13,7 @@ const blue = "#104eac";
 const muted = "#516986";
 
 // Dựng bảng học phần với tiêu đề ba hàng và các cột điểm theo mẫu CSV.
-function courseTable(courses) {
+function courseTable({ courses, term }) {
   // Để trống ô thiếu điểm và vẫn hiển thị điểm 0.
   const mark = value => value == null ? "" : scoreFormat.format(value);
   // Áp dụng kiểu chữ, màu nền và cách gộp ô cho tiêu đề.
@@ -29,9 +29,12 @@ function courseTable(courses) {
   return {
     fontSize: 8.5, alignment: "center", lineHeight: 1.05,
     table: {
-      headerRows: 3, dontBreakRows: true,
+      headerRows: 4, keepWithHeaderRows: 1, dontBreakRows: true,
       widths: [20, 72, "*", 28, 27, 27, 27, 27, 38, 35, 27, 27, 43, 32, 53, 29],
       body: [
+        [{ text: term + "   ·   " + courses.length + " học phần   ·   " + gradeSummary(courses).credits + " tín chỉ",
+          colSpan: 16, alignment: "left", fontSize: 11, color: blue, bold: true, fillColor: "#e6effb", margin: [2, 3] },
+          ...Array.from({ length: 15 }, () => ({}))],
         [...fixed(0, 4), heading("Thường xuyên", { colSpan: 4 }), {}, {}, {}, ...fixed(8, 10),
           heading("Cuối kỳ", { colSpan: 2, rowSpan: 2, margin: [0, 6, 0, 0] }), {}, ...fixed(12)],
         [{}, {}, {}, {}, heading("Điểm Hệ số 1", { colSpan: 4 }), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}],
@@ -41,7 +44,7 @@ function courseTable(courses) {
     },
     layout: {
       vLineWidth: () => 0.5, hLineWidth: () => 0.5, hLineColor: () => "#b7cce0", vLineColor: () => "#b7cce0",
-      fillColor: i => i < 3 ? blue : i % 2 === 0 ? "#f4f8fe" : null,
+      fillColor: i => i < 4 ? blue : i % 2 === 0 ? "#f4f8fe" : null,
       paddingLeft: () => 3, paddingRight: () => 3, paddingTop: i => i < 3 ? 2 : 4, paddingBottom: i => i < 3 ? 2 : 4
     }
   };
@@ -66,11 +69,11 @@ function termSummary(term) {
   };
 }
 
-// Tạo một PDF cho các kỳ đã chọn của cùng sinh viên. Mỗi kỳ bắt đầu ở trang mới.
+// In liên tục các kỳ của một sinh viên, chỉ ngắt trang khi hết chỗ.
 export async function createTranscriptPdf(files, verificationUrl) {
   const ordered = orderedFiles(files);
   const terms = ordered.map(file => file.transcript);
-  const { institution, studentId } = terms[0];
+  const { institution, studentId, studentName, program } = terms[0];
   const images = verificationUrl ? { verification: await QRCode.toDataURL(verificationUrl, { width: 700, margin: 4 }) } : {};
   const status = verificationUrl
     ? { text: `Xác minh ${terms.length} học kỳ`, link: verificationUrl, color: blue, decoration: "underline" }
@@ -84,15 +87,11 @@ export async function createTranscriptPdf(files, verificationUrl) {
       margin: [26, 8], fontSize: 9, color: muted,
       columns: [studentId, { ...status, width: "auto" }, { text: `Trang ${page} / ${total}`, alignment: "right" }]
     }),
-    content: terms.map((term, index) => {
-      const { courses, studentName, program } = term;
-      return {
-        pageBreak: index ? "before" : undefined,
-        stack: [
-          { columns: [
+    content: [
+      { columns: [
             { stack: [
               { text: institution, bold: true, color: blue, fontSize: 12 },
-              { text: "BẢNG ĐIỂM HỌC KỲ", fontSize: 17, bold: true, margin: [0, 3, 0, 3] },
+              { text: terms.length > 1 ? "BẢNG ĐIỂM TỔNG HỢP" : "BẢNG ĐIỂM HỌC KỲ", fontSize: 17, bold: true, margin: [0, 3, 0, 3] },
               { text: `${studentName}   ·   ${studentId}`, bold: true, fontSize: 12 },
               { text: program, margin: [0, 3, 0, 0] }
             ] },
@@ -100,14 +99,15 @@ export async function createTranscriptPdf(files, verificationUrl) {
               ? { image: "verification", width: terms.length > 12 ? 110 : 82, link: verificationUrl }
               : { text: "BẢN NHÁP", color: "#97530c", bold: true, width: "auto" }
           ], columnGap: 20 },
-          { text: `${term.term}   ·   ${courses.length} học phần   ·   ${gradeSummary(courses).credits} tín chỉ`,
-            bold: true, color: blue, fontSize: 11, margin: [0, 5, 0, 6] },
-          courseTable(courses),
+      ...terms.map((term, index) => ({
+        margin: [0, 8, 0, 0],
+        stack: [
+          courseTable(term),
           termSummary(term),
           ...(verificationUrl ? [{ text: "Mã xác thực học kỳ   " + ordered[index].fingerprint, fontSize: 8, color: muted, margin: [0, 12, 0, 0] }] : [])
         ]
-      };
-    })
+      }))
+    ]
   };
   const stream = pdfMake.createPdf(doc).getStream();
   return new Promise((resolve, reject) => {

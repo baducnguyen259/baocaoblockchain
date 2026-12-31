@@ -12,42 +12,21 @@ import { studentFields } from "./studentFields.js";
 
 const PdfPreview = lazy(() => import("./PdfPreview.jsx"));
 
-// Chọn các kỳ để xem và xuất PDF của một sinh viên mà vẫn giữ nguyên danh sách phát hành.
+// Luôn xem và in tất cả học kỳ trong CSV của sinh viên đang chọn.
 function StudentPreview({ files, issued, chain, canExport }) {
-  const [excluded, setExcluded] = useState([]);
-  const selected = useMemo(() => files.filter(file => !excluded.includes(file.fingerprint)), [files, excluded]);
   const { studentId, studentName, program } = files[0].transcript;
-  const all = selected.length === files.length;
   return <>
-    <div className="grid items-start gap-4 min-[761px]:grid-cols-[minmax(210px,25%)_minmax(0,1fr)]">
-      <div className="min-w-0 wrap-anywhere">
-        <strong className="block text-lg">{studentName}</strong>
-        <p className="text-sm text-muted">{studentId} · {program}</p>
-        <div className="mt-4 flex items-center justify-between gap-2 border-y py-2 text-sm">
-          <strong>Chọn kỳ in ({selected.length}/{files.length})</strong>
-          <button type="button" className="font-semibold text-deep hover:underline"
-            onClick={() => setExcluded(all ? files.map(f => f.fingerprint) : [])}>{all ? "Bỏ chọn hết" : "Chọn tất cả"}</button>
-        </div>
-        <div className="mt-2 grid max-h-[53vh] gap-1 overflow-auto max-[761px]:max-h-44">
-          {files.map(({ fingerprint, transcript }) => {
-            const checked = !excluded.includes(fingerprint);
-            return <label key={fingerprint} className="flex cursor-pointer items-center gap-3 rounded-lg p-3 hover:bg-soft has-checked:bg-tint">
-              <input className="size-4 shrink-0 accent-primary" type="checkbox" checked={checked}
-                onChange={() => setExcluded(checked ? [...excluded, fingerprint] : excluded.filter(id => id !== fingerprint))}/>
-              <span className="flex-1">{transcript.term}</span>
-              <small className="text-muted">{transcript.courses.length} môn</small>
-            </label>;
-          })}
-        </div>
-      </div>
-      <div className="min-w-0 overflow-hidden rounded-xl border bg-soft">
-        {selected.length ? <Suspense fallback={<p className="p-5" role="status">Đang tải trình xem PDF…</p>}>
-          <PdfPreview key={issued + selected.map(f => f.fingerprint).join()} files={selected}
-            chain={chain} issued={issued} canExport={canExport}/>
-        </Suspense> : <p className="p-8 text-center text-muted">Chọn ít nhất một học kỳ để xem trước PDF.</p>}
-      </div>
+    <div className="mb-3">
+      <strong>{studentName}</strong>
+      <p className="text-sm text-muted">{studentId} · {program} · In chung {files.length} học kỳ</p>
     </div>
-    {selected.map(({ fingerprint, transcript }) => (
+    <div className="min-w-0 overflow-hidden rounded-xl border bg-soft">
+      <Suspense fallback={<p className="p-5" role="status">Đang tải trình xem PDF…</p>}>
+        <PdfPreview key={issued + files.map(f => f.fingerprint).join()} files={files}
+          chain={chain} issued={issued} canExport={canExport}/>
+      </Suspense>
+    </div>
+    {files.map(({ fingerprint, transcript }) => (
       <details key={fingerprint} className="mt-3 border-t pt-3">
         <summary className="cursor-pointer text-deep">Chi tiết điểm · {transcript.term}</summary>
         <div className="table-scroll">
