@@ -2,6 +2,8 @@
 
 DApp minh họa quy trình cấp bảng điểm học kỳ bằng giao diện React JS. Phòng đào tạo hoặc giáo vụ nhập kết quả, phát hành mã xác thực lên Ethereum và lấy tệp JSON để gửi cho sinh viên. Sinh viên chia sẻ tệp đó với bên cần đối chiếu. Bên tiếp nhận dùng tệp để xác minh mà không cần ký giao dịch.
 
+Xem [tài liệu API và ví dụ cURL cho PowerShell](docs/API.md) để kiểm thử từng chức năng.
+
 ## Chạy bản demo
 
 Yêu cầu Node.js 22.13 trở lên. Chạy các lệnh sau bằng PowerShell tại thư mục dự án.
