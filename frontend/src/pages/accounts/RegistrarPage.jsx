@@ -26,10 +26,11 @@ export function RegistrarPage({ chain, account, writing, setWriting }) {
     return () => { current = false; };
   }, [chain, revision]);
 
+  // Cấp quyền cho ví sau khi giảng viên đã được phân công khoa.
   async function grant(user) {
     setStatus({ text: chain.isLive ? "Xác nhận cấp quyền phát hành trong MetaMask…" : "Đang cấp quyền trên blockchain…" });
     try {
-      if (!await chain.canIssue(user.wallet)) await chain.grantIssuer(account, user.wallet);
+      if (!await chain.canIssue(user.wallet)) await chain.setIssuerAccess(account, user.wallet, true);
       setStatus({ text: `Giảng viên ${user.username} đã có thể đăng nhập và phát hành bảng điểm.`, tone: "good" });
     } catch {
       setStatus({ text: `Đã lưu tài khoản ${user.username}. Hãy kiểm tra trạng thái trong danh sách và bấm Cấp quyền nếu còn chờ.`, tone: "bad" });
@@ -38,12 +39,33 @@ export function RegistrarPage({ chain, account, writing, setWriting }) {
     }
   }
 
+  // Cho phép thử lại riêng giao dịch thu hồi nếu khoa đã được gỡ trước đó.
+  async function revoke(user, removed = false) {
+    if (!removed && !window.confirm(`Thu hồi quyền phát hành của ${user.username} trên ví ${user.wallet}?`)) return;
+    setWriting(true);
+    try {
+      setStatus({ text: "Đang thu hồi quyền phát hành trên blockchain…" });
+      if (await chain.canIssue(user.wallet)) await chain.setIssuerAccess(account, user.wallet, false);
+      setStatus({ text: (removed ? "Đã gỡ khoa và thu hồi" : "Đã thu hồi") + " quyền phát hành của " + user.username + ".", tone: "good" });
+    } catch {
+      setStatus({ text: (removed ? "Đã gỡ khoa. " : "") + "Chưa xác nhận được giao dịch thu hồi quyền ví. Làm mới và bấm Thu hồi quyền nếu ví vẫn được cấp quyền.", tone: "bad" });
+    } finally {
+      setRevision(value => value + 1);
+      setWriting(false);
+    }
+  }
+
+  // Chặn truy cập theo khoa trước khi yêu cầu ký giao dịch thu hồi quyền ví.
   async function updateFaculty(user, faculty) {
     const { username } = user;
-    if (faculty === null && !window.confirm(`Gỡ ${user.faculty} khỏi tài khoản ${username}? Giảng viên sẽ mất quyền truy cập dữ liệu khoa này. Tài khoản và ví vẫn được giữ nguyên.`)) return;
+    if (faculty === null && !window.confirm(`Gỡ ${user.faculty} khỏi tài khoản ${username}? Giảng viên sẽ mất quyền truy cập dữ liệu khoa này. Tài khoản và ví vẫn được giữ nguyên. Nếu ví có quyền phát hành, bạn cần xác nhận thu hồi quyền trên blockchain.`)) return;
     setWriting(true);
     try {
       await officeRequest("registrars/faculty", { username, faculty, previousFaculty: user.faculty });
+      if (faculty === null && user.wallet) {
+        await revoke(user, true);
+        return;
+      }
       setStatus({ text: faculty === null ? `Đã gỡ ${user.faculty} khỏi ${username}.` : `Đã gán ${faculty} cho ${username}.`, tone: "good" });
       setRevision(value => value + 1);
     } catch (error) {
@@ -53,6 +75,7 @@ export function RegistrarPage({ chain, account, writing, setWriting }) {
     }
   }
 
+  // Tạo tài khoản và cấp quyền ngay nếu sổ demo đã gán ví.
   async function create(event) {
     event.preventDefault();
     if (writing) return;
@@ -142,7 +165,11 @@ export function RegistrarPage({ chain, account, writing, setWriting }) {
                   <button className="button secondary compact min-h-9 shrink-0 px-2.5 py-1.5 whitespace-nowrap max-[691px]:min-h-11" disabled={writing || !faculties.length}>Gán khoa</button>
                 </form>}</td>
                 <td>{user.wallet ? <code className="break-all">{user.wallet}</code> : "Chưa liên kết"}</td>
-                <td>{!user.wallet ? "Chờ liên kết ví" : user.allowed ? <span className="pill bg-tint text-deep">Đã cấp quyền</span> :
+                <td>{!user.wallet ? "Chờ liên kết ví" : user.allowed ? <div className="flex flex-wrap items-center gap-2">
+                  <span className="pill bg-tint text-deep">{user.faculty ? "Đã cấp quyền" : "Ví còn quyền · Chưa có khoa"}</span>
+                  <button type="button" className="button secondary compact" disabled={writing || account !== chain.administrator}
+                    onClick={() => revoke(user)}>Thu hồi quyền</button>
+                </div> : !user.faculty ? "Chưa có khoa · Ví không có quyền" :
                   <button type="button" className="button secondary compact" disabled={writing || account !== chain.administrator}
                     onClick={async () => {
                       setWriting(true);

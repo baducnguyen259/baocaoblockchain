@@ -231,8 +231,9 @@ function buildChain(config, administrator, registry, provider, send) {
     replace(address, previous, fingerprint, studentIdHash, onSent) {
       return send(address, (contract) => contract.replace(previous, fingerprint, studentIdHash ?? ZeroHash), onSent);
     },
-    grantIssuer(address, issuer) {
-      return send(address, (contract) => contract.setIssuer(issuer, true));
+    // Chỉ ví quản trị mới có thể cấp hoặc thu hồi quyền phát hành trên hợp đồng.
+    setIssuerAccess(address, issuer, allowed) {
+      return send(address, (contract) => contract.setIssuer(issuer, allowed));
     },
     setIssuerName(address, issuer, name) {
       return send(address, (contract) => contract.setIssuerName(issuer, name));
