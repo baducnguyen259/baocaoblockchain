@@ -167,10 +167,10 @@ export function OfficeRecords({ admin, active, issuances, wallet, registryId }) 
                     {confirmedAt
                       ? <button className="button secondary compact" type="button" disabled={busy || recovering}
                         onClick={() => act(fingerprint, "download")}>Tải JSON</button>
-                      : state === "cancelled" ? "—" : owner === wallet
+                      : owner === wallet
                         ? <>
                           <button className="button secondary compact" type="button" disabled={busy || recovering}
-                            onClick={() => act(fingerprint, "check")}>Đối soát</button>
+                            onClick={() => act(fingerprint, "check")}>{state === "cancelled" ? "Kiểm tra lại trên chuỗi" : "Đối soát"}</button>
                           {(state === "waiting" || state === "failed") && <button className="button secondary compact text-error" type="button"
                             disabled={busy || recovering} onClick={() => act(fingerprint, "cancel")}>Hủy hồ sơ chờ</button>}
                         </>

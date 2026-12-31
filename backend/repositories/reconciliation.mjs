@@ -18,13 +18,14 @@ export function reconciliationStore(db) {
           FROM (SELECT unnest($2::text[]) AS k ORDER BY k) locks`, [registryId, [...keys]]);
         const { rows } = await client.query(`
           SELECT fingerprint, wallet, file->'transcript' AS transcript, confirmed_at, state
-          FROM office_transcripts WHERE registry_id=$1 AND state <> 'cancelled'
+          FROM office_transcripts WHERE registry_id=$1
           AND file->'transcript'->>'studentId' = ANY($2::text[])`,
           [registryId, files.map(f => f.transcript.studentId)]);
         for (const row of rows) {
           if (!keys.has(termKey(row.transcript))) continue;
           const record = await registry.record(row.fingerprint);
-          if (record.revokedAt) continue;
+          // Giao dịch có thể được đưa vào khối muộn sau khi trình duyệt mất mã giao dịch.
+          if (record.revokedAt || (row.state === "cancelled" && BigInt(record.issuer) === 0n)) continue;
           if (previous === row.fingerprint && row.wallet === staff.wallet && record.issuer === staff.wallet) continue;
           throw fail(409, row.confirmed_at || BigInt(record.issuer) !== 0n
             ? "Học kỳ đã được phát hành. Vào Hồ sơ để đối soát hoặc Nhật ký để đính chính."

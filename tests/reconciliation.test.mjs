@@ -102,6 +102,10 @@ test("PostgreSQL bảo vệ học kỳ, ghi nhật ký, chỉ hủy bản chưa 
     registry.failedTransaction=()=>[retry.fingerprint];
     assert.equal((await post(api,"/confirm",{all:true})).data.failed,1);
     assert.equal((await post(api,"/cancel",change)).status,200);
+    // Bản đã hủy trong kho vẫn có thể được xác nhận muộn trên chuỗi.
+    issued.add(retry.fingerprint);
+    assert.equal((await post(api,"/documents",{files:[file("HK1 (2025-2026)")],previous:first.fingerprint})).status,409);
+    assert.equal((await post(api,"/confirm",change)).data.confirmed,1);
     const other=file("HK2");
     await post(api,"/documents",[other]);
     issued.add(other.fingerprint);
