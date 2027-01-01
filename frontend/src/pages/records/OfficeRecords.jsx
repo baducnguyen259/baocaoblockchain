@@ -1,3 +1,4 @@
+import { ShortText } from "../../components/ui/ShortText.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Feedback, PageIntro } from "../../components/ui/Ui.jsx";
 import { officeRequest } from "../../services/office.js";
@@ -187,7 +188,8 @@ export function OfficeRecords({ admin, active, issuances, wallet, chain, account
             <tbody>
               {records.map(({ fingerprint, studentId, studentName, term, createdBy, wallet: owner, confirmedAt, state, txHash, audit, checkedAt, previous, revokeHash }) => (
                 <tr key={fingerprint}>
-                  <td>{studentId} · {studentName}</td><td>{term}</td><td title={owner}>{createdBy}</td>
+                  <td><ShortText>{`${studentId} · ${studentName}`}</ShortText></td>
+                  <td><ShortText>{term}</ShortText></td><td><span className="short-text" tabIndex={0} title={`${createdBy} · ${owner}`}>{createdBy}</span></td>
                   <td><code title={fingerprint}>{shortHex(fingerprint)}</code></td>
                   <td>
                     <strong>{labels[state] ?? "Chờ xác nhận"}</strong>

@@ -196,9 +196,9 @@ export function VerifyPage({ active, chain, connectionError, autoFingerprint, au
       <div className="grid grid-cols-1 items-start gap-[18px] min-[861px]:grid-cols-[minmax(255px,.78fr)_minmax(0,1.22fr)]">
         <section className="card" aria-labelledby="upload-title">
           <div className="card-header"><h2 id="upload-title">Tệp bảng điểm</h2></div>
-          <label className="upload-area">
+          <label className="upload-area" title={selectedFiles.length === 1 ? selectedFiles[0].name : undefined}>
             <FileUp className="upload-icon"/>
-            <span><strong>Chọn JSON hoặc PDF</strong><small id="verify-file-name">{selectedFiles.length === 1 ? selectedFiles[0].name
+            <span><strong>Chọn JSON hoặc PDF</strong><small className={selectedFiles.length === 1 ? "truncate" : undefined} id="verify-file-name">{selectedFiles.length === 1 ? selectedFiles[0].name
               : selectedFiles.length ? `${selectedFiles.length} tệp đã chọn` : "Một PDF có mã kiểm tra hoặc JSON các kỳ của cùng sinh viên"}</small></span>
             <input type="file" id="verify-file" accept=".json,.pdf,application/json,application/pdf" multiple disabled={verifying}
               onChange={selectFile} />
@@ -242,7 +242,7 @@ export function VerifyPage({ active, chain, connectionError, autoFingerprint, au
             <>
               {verifiedTerms.length > 0 && <label className="mt-2.5 mb-1 grid w-full gap-1.5 text-[.91rem] font-semibold [&_select]:bg-soft">
                 Xem học kỳ
-                <select value={result.file.fingerprint} onChange={(event) =>
+                <select className="min-w-0 max-w-full truncate" value={result.file.fingerprint} onChange={(event) =>
                   setResult(verifiedTerms.find(({ file }) => file.fingerprint === event.target.value))}>
                   {verifiedTerms.map(({ file }) => <option key={file.fingerprint} value={file.fingerprint}>{file.transcript.term}</option>)}
                 </select>

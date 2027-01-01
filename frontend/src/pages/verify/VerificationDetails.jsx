@@ -1,3 +1,4 @@
+import { ShortText } from "../../components/ui/ShortText.jsx";
 import { gpa } from "#shared/gpa.js";
 import { gradeSummary } from "#shared/transcript.js";
 import { dateFormat, formatCourseScore, scoreFormat, verificationUrl } from "../../utils/format.js";
@@ -5,7 +6,7 @@ import { dateFormat, formatCourseScore, scoreFormat, verificationUrl } from "../
 export function IssuerDetails({ record, registryId }) {
   return (
     <>
-      {record.issuerName && <div><dt>Đơn vị cấp đã xác nhận</dt><dd>{record.issuerName}</dd></div>}
+      {record.issuerName && <div><dt>Đơn vị cấp đã xác nhận</dt><dd><ShortText>{record.issuerName}</ShortText></dd></div>}
       <div><dt>Địa chỉ phát hành</dt><dd>{record.issuer}</dd></div>
       <div><dt>Thời gian phát hành</dt><dd>{dateFormat.format(record.issuedAt * 1000)}</dd></div>
       {record.revokedAt > 0 && (
@@ -24,8 +25,9 @@ export function DocumentDetails({ file, record }) {
   const { studentName, studentId, institution, program, term, courses } = file.transcript;
   const summary = gradeSummary(courses);
   const details = [
-    ["Họ và tên", studentName], ["Mã sinh viên", studentId], ["Đơn vị đào tạo", institution],
-    ["Chương trình đào tạo", program], ["Học kỳ", term],
+    ["Họ và tên", <ShortText>{studentName}</ShortText>], ["Mã sinh viên", studentId],
+    ["Đơn vị đào tạo", <ShortText>{institution}</ShortText>],
+    ["Chương trình đào tạo", <ShortText>{program}</ShortText>], ["Học kỳ", <ShortText>{term}</ShortText>],
     ["GPA tham khảo", gpa(courses)],
     ["Điểm trung bình", (file.transcript.termGpa10 ?? summary.average) === null ? "Chưa có điểm"
       : `${scoreFormat.format(file.transcript.termGpa10 ?? summary.average)} / 10`],
@@ -45,7 +47,7 @@ export function DocumentDetails({ file, record }) {
           <tbody>
             {courses.map(({ code, title, credits, scoreHundredths }) => (
               <tr key={code}>
-                <td>{code} · {title}</td><td>{credits}</td><td>{formatCourseScore(scoreHundredths) || "Chưa có điểm"}</td>
+                <td><ShortText>{`${code} · ${title}`}</ShortText></td><td>{credits}</td><td>{formatCourseScore(scoreHundredths) || "Chưa có điểm"}</td>
               </tr>
             ))}
           </tbody>

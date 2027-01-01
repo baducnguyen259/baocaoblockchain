@@ -1,3 +1,4 @@
+import { ShortText } from "../../components/ui/ShortText.jsx";
 import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { compareAcademicTerms } from "#shared/academicTerms.js";
 import { createDocument } from "#shared/transcript.js";
@@ -17,8 +18,8 @@ function StudentPreview({ files, issued, canExport }) {
   const { studentId, studentName, program } = files[0].transcript;
   return <>
     <div className="mb-3">
-      <strong>{studentName}</strong>
-      <p className="text-sm text-muted">{studentId} · {program} · In chung {files.length} học kỳ</p>
+      <strong><ShortText>{studentName}</ShortText></strong>
+      <p className="flex flex-wrap gap-x-1 text-sm text-muted"><ShortText>{`${studentId} · ${program}`}</ShortText>In chung {files.length} học kỳ</p>
     </div>
     <div className="min-w-0 overflow-hidden rounded-xl border bg-soft">
       <Suspense fallback={<p className="p-5" role="status">Đang tải trình xem PDF…</p>}>
@@ -35,7 +36,7 @@ function StudentPreview({ files, issued, canExport }) {
             <tbody>
               {transcript.courses.map((course) => (
                 <tr key={course.code}>
-                  <td>{course.code}</td><td>{course.title}</td><td>{course.credits}</td>
+                  <td>{course.code}</td><td><ShortText>{course.title}</ShortText></td><td>{course.credits}</td>
                   <td>{[course.regular1, course.regular2, course.regular3, course.regular4].filter(v => v !== undefined).join(" · ") || "—"}</td>
                   <td>{course.regularAverage ?? "—"}</td><td>{course.finalExam ?? "—"}</td>
                   <td>{formatCourseScore(course.scoreHundredths) || "Chưa có điểm"}</td>
@@ -168,7 +169,7 @@ export function CsvIssuance({ chain, writing, permission, correction, issueBatch
         <section className="mt-5 border-t pt-4" aria-label="Xem trước PDF">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h3 className="m-0 text-base font-semibold">Xem trước PDF · {batchIssued.length ? "Đã phát hành" : "Bản nháp"}</h3>
-            {groups.length > 1 && <select aria-label="Chọn sinh viên xem trước" value={previewIndex}
+            {groups.length > 1 && <select className="min-w-0 max-w-full truncate" aria-label="Chọn sinh viên xem trước" value={previewIndex}
               onChange={event => setPreviewIndex(Number(event.target.value))}>
               {groups.map(([{ fingerprint, transcript }], index) =>
                 <option key={fingerprint} value={index}>{transcript.studentId} · {transcript.studentName}</option>)}
@@ -190,8 +191,8 @@ export function CsvIssuance({ chain, writing, permission, correction, issueBatch
                 return (
                   <li key={file.fingerprint}>
                     <QrCode value={url} size={112} />
-                    <div>
-                      <strong>{file.transcript.studentId} · {file.transcript.studentName} · {file.transcript.term}</strong>
+                    <div className="min-w-0 max-w-full">
+                      <strong><ShortText>{`${file.transcript.studentId} · ${file.transcript.studentName} · ${file.transcript.term}`}</ShortText></strong>
                       <div className="flex flex-wrap items-center gap-x-3.5">
                         <a className="button plain" href={url} target="_blank" rel="noopener">Mở link xác minh</a>
                         <button type="button" className="button plain" onClick={() => copyVerificationLink(url, setBatchStatus)}>

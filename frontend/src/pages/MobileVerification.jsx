@@ -1,3 +1,4 @@
+import { ShortText } from "../components/ui/ShortText.jsx";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { gradeSummary } from "#shared/transcript.js";
@@ -16,7 +17,7 @@ function Semester({ file, record }) {
     <table className="my-4 [&_td]:px-1 [&_th]:px-1">
       <thead><tr><th>Học phần</th><th className="text-right">TC</th><th className="text-right">Điểm</th></tr></thead>
       <tbody>{courses.map(course => <tr key={course.code}>
-        <td>{course.title}<small className="block text-muted">{course.code}</small></td>
+        <td><ShortText>{course.title}</ShortText><small className="block text-muted">{course.code}</small></td>
         <td className="text-right">{course.credits}</td>
         <td className="text-right whitespace-nowrap">{formatCourseScore(course.scoreHundredths) || "—"}</td>
       </tr>)}</tbody>
@@ -34,8 +35,8 @@ function MobileVerification({ files, records }) {
   const valid = records.every(record => !record.revokedAt);
   return <main className="mx-auto max-w-[680px] px-4 py-7 leading-relaxed wrap-anywhere">
     <small className="text-muted">Sổ bảng điểm · Mạng demo</small>
-    <h1 className="my-2 text-2xl">{studentName} · {studentId}</h1>
-    <p>{institution} · {program}</p>
+    <h1 className="my-2 text-2xl"><ShortText>{`${studentName} · ${studentId}`}</ShortText></h1>
+    <p><ShortText>{`${institution} · ${program}`}</ShortText></p>
     <strong className={valid ? "text-[#087048]" : "text-error"}>
       {valid ? "Đã xác minh " + files.length + " học kỳ" : "Có học kỳ không còn hiệu lực"}
     </strong>

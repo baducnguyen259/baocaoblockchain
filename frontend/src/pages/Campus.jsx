@@ -1,3 +1,4 @@
+import { ShortText } from "../components/ui/ShortText.jsx";
 import { ArrowLeft, Blocks, CheckCircle2, ChevronRight, Download, FileUp, GraduationCap, Search, UserPlus, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatEther } from "ethers";
@@ -19,7 +20,7 @@ const fields = [...studentFields, {name:"className",label:"Lớp"}, {name:"facul
 
 function Courses({ file }) {
   return <table><thead><tr><th>Mã môn</th><th>Học phần</th><th>TC</th><th>Điểm</th></tr></thead>
-    <tbody>{file.transcript.courses.map(c => <tr key={c.code}><td>{c.code}</td><td>{c.title}</td>
+    <tbody>{file.transcript.courses.map(c => <tr key={c.code}><td>{c.code}</td><td><ShortText>{c.title}</ShortText></td>
       <td>{c.credits}</td><td>{c.scoreHundredths === null ? "—" : c.scoreHundredths/100}</td></tr>)}</tbody></table>;
 }
 
@@ -67,8 +68,8 @@ function Results({ person, chain, onPrint }) {
   return <section className="card student-results clear-both">
     <div className="flex flex-wrap items-center gap-3.5 [&_p]:text-[.9rem] min-[651px]:[&_.button]:ml-auto">
       <GraduationCap className="size-12 rounded-[14px] bg-tint p-[9px] text-primary"/>
-      <div className="min-w-0 flex-[1_1_14rem]"><h2>{person.studentName} · {person.studentId}</h2>
-        <p className="truncate" title={studentInfo}>{studentInfo}</p></div>
+      <div className="min-w-0 flex-[1_1_14rem]"><h2 className="flex gap-1.5"><ShortText>{person.studentName}</ShortText><span className="max-w-full shrink-0">· {person.studentId}</span></h2>
+        <p><ShortText>{studentInfo}</ShortText></p></div>
       {!conflict && active.length > 0 && <button className="button secondary" onClick={() => onPrint(active).catch(e => setError(e.message))}>In các kỳ còn hiệu lực</button>}
     </div>
     {error && <p role="alert">{error}</p>}
@@ -153,10 +154,14 @@ function Students(props) {
         <UsersRound/><strong>{people.length ? "Không tìm thấy sinh viên" : "Chưa có hồ sơ sinh viên"}</strong>
         <p>{people.length ? "Thử tìm bằng mã sinh viên hoặc tên khác." : manageStudents ? "Thêm sinh viên hoặc phát hành bảng điểm để tạo hồ sơ đầu tiên." : "Hãy liên hệ Phòng đào tạo để kiểm tra khoa được phân công."}</p>
       </div>}
-      {filtered.map(p => <button className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2.5 rounded-xl border bg-soft p-4 text-left text-ink hover:border-primary [&_strong]:text-deep max-[651px]:grid-cols-[minmax(0,1fr)_auto] max-[651px]:[&_svg]:col-start-2 max-[651px]:[&_svg]:row-[1/4]" key={JSON.stringify([p.institution,p.studentId])} onClick={() => openStudent(p)}>
-        <strong>{p.studentName} · {p.studentId}</strong><span>{[p.institution,p.className,p.faculty,p.cohort].filter(Boolean).join(" · ")}</span>
-        <span>{p.files.length} bản{manageStudents && ` · ${p.username || "Chưa cấp tài khoản"}`}</span><ChevronRight/>
-      </button>)}
+      {filtered.map(p => {
+        const info = [p.institution,p.className,p.faculty,p.cohort].filter(Boolean).join(" · ");
+        return <button className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl border bg-soft p-4 text-left text-ink hover:border-primary [&_strong]:text-deep max-[921px]:grid-cols-[minmax(0,1fr)_auto] max-[921px]:[&_svg]:col-start-2 max-[921px]:[&_svg]:row-[1/4]" key={JSON.stringify([p.institution,p.studentId])} onClick={() => openStudent(p)}>
+          <strong className="flex min-w-0 gap-1.5"><span className="truncate" title={p.studentName}>{p.studentName}</span><span className="max-w-[55%] shrink-0 truncate" title={p.studentId}>· {p.studentId}</span></strong>
+          <span className="truncate" title={info}>{info}</span>
+          <span className="truncate" title={manageStudents ? p.username : undefined}>{p.files.length} bản{manageStudents && ` · ${p.username || "Chưa cấp tài khoản"}`}</span><ChevronRight/>
+        </button>;
+      })}
     </section>
   </>;
 }
@@ -246,7 +251,7 @@ function Batch({ chain,run }) {
       <input type="file" aria-label="Chọn nhiều tệp JSON hoặc PDF" accept=".json,.pdf" multiple disabled={busy} onChange={e => run(() => verify([...e.target.files]))}/>
     </label>
     {(busy || results.length > 0) && <strong className="flex items-center gap-2.5 [&_svg]:text-primary"><CheckCircle2/>{busy ? "Đang kiểm tra…" : "Hợp lệ"} · {results.filter(r => r[2]==="Hợp lệ").length}/{results.length}</strong>}
-    {results.map(([name,fp,result],i) => <article key={i}><strong>{name} · {result}</strong><p>{fp}</p></article>)}
+    {results.map(([name,fp,result],i) => <article key={i}><strong><ShortText>{name}</ShortText>{result}</strong><p>{fp}</p></article>)}
     {!!results.length && <button disabled={busy} className="button secondary" onClick={csv}><Download/>Xuất CSV</button>}
   </section>;
 }

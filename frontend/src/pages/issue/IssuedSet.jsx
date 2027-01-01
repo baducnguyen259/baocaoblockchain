@@ -1,3 +1,4 @@
+import { ShortText } from "../../components/ui/ShortText.jsx";
 import { QrCode } from "../../components/ui/QrCode.jsx";
 import { downloadTranscriptSet, transcriptSetUrl } from "../../utils/format.js";
 
@@ -7,7 +8,7 @@ export function IssuedSet({ files, origin, onPrint }) {
   const { studentId, studentName } = files[0].transcript;
   return (
     <div className="issued-qr">
-      <strong>{studentId} · {studentName}</strong>
+      <strong className="min-w-0 max-w-full"><ShortText>{`${studentId} · ${studentName}`}</ShortText></strong>
       <QrCode value={url} size={176} />
       <a href={url} target="_blank" rel="noopener">Xác minh {files.length} học kỳ</a>
       {onPrint && <button type="button" className="button primary" onClick={onPrint}>

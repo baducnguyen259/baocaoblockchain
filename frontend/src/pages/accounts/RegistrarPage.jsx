@@ -1,3 +1,4 @@
+import { ShortText } from "../../components/ui/ShortText.jsx";
 import { useEffect, useState } from "react";
 import { Feedback, PageIntro } from "../../components/ui/Ui.jsx";
 import { officeRequest } from "../../services/office.js";
@@ -150,9 +151,9 @@ export function RegistrarPage({ chain, account, writing, setWriting }) {
             <table aria-label="Danh sách giảng viên">
               <thead><tr><th>Tên đăng nhập</th><th>Khoa</th><th>Ví liên kết</th><th>Quyền phát hành</th></tr></thead>
               <tbody>{registrars.map((user) => <tr key={user.username}>
-                <td>{user.username}</td>
+                <td><ShortText>{user.username}</ShortText></td>
                 <td>{user.faculty ? <div className="flex flex-wrap items-center gap-2">
-                  <span>{user.faculty}</span>
+                  <ShortText>{user.faculty}</ShortText>
                   <button type="button" className="button secondary compact" disabled={writing}
                     onClick={() => updateFaculty(user, null)}>Gỡ khoa</button>
                 </div> : <form className="flex items-center gap-2" onSubmit={event => {

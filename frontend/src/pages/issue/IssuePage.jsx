@@ -382,7 +382,7 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
               </div>
               {!manageStudents && !correction && <p className="mb-4 text-muted">Chọn Tra hồ sơ để nhập điểm cho sinh viên cùng khoa.</p>}
               {!correction && profiles.length > 0 && <label className="mb-4 grid gap-2">Chọn sinh viên
-                <select disabled={writing} value="" onChange={e => setStudent(profiles[Number(e.target.value)])}>
+                <select className="min-w-0 max-w-full truncate" disabled={writing} value="" onChange={e => setStudent(profiles[Number(e.target.value)])}>
                   <option value="" disabled>Chọn hồ sơ để điền thông tin</option>
                   {profiles.map((p,i) => <option key={i} value={i}>{p.studentId} · {p.studentName} · {p.institution}</option>)}
                 </select>

@@ -116,6 +116,8 @@
   .button.compact { @apply min-h-[38px] text-[.85rem] max-[691px]:min-h-11; }
   .button.icon { @apply min-h-[34px] bg-soft p-0 text-[1.3rem] text-muted enabled:hover:bg-tint max-[691px]:min-h-11; }
   .button.plain { @apply min-h-10 justify-start bg-transparent px-0 py-1 text-deep hover:not-disabled:underline max-[691px]:min-h-11; }
+  .short-text { @apply block min-w-0 max-w-full truncate focus:whitespace-normal focus:wrap-anywhere; }
+  td .short-text { @apply max-w-[min(28ch,40vw)]; }
   .table-scroll { @apply max-w-full overflow-x-auto; }
   .transcript-share { @apply my-2.5 grid min-w-0 justify-items-start gap-[5px]; }
   .transcript-share label { @apply w-full text-[.9rem]; }
