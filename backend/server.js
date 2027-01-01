@@ -62,6 +62,10 @@ async function serve(request, response) {
   }
   const file = new URL(path, dist);
   const info = await stat(file);
+  // Để CI phân biệt bản vừa triển khai với bản cũ vẫn đang phục vụ.
+  if (path === "index.html" && process.env.RENDER_GIT_COMMIT) {
+    response.setHeader("X-Release-Commit", process.env.RENDER_GIT_COMMIT);
+  }
   response.writeHead(200, {
     "Content-Type": types[extname(path)],
     "Content-Length": info.size,

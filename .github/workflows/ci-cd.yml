@@ -1,0 +1,78 @@
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Kiểm thử và build
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: transcript_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d transcript_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --include=dev
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:ci@localhost:5432/transcript_test
+      - name: Build ứng dụng với cấu hình Sepolia
+        run: |
+          npm run build
+          cp blockchain/sepolia-public.json dist/deployment.json
+          test -s dist/index.html
+
+  deploy:
+    name: Triển khai và kiểm tra Render
+    needs: ci
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Chỉ triển khai commit hiện tại của main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RENDER_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          test -n "$RENDER_HOOK"
+          curl --fail --silent --show-error --max-time 30 --output /dev/null \
+            --request POST "${RENDER_HOOK}&ref=${GITHUB_SHA}"
+      - name: Chờ website phục vụ đúng phiên bản
+        run: |
+          for attempt in {1..50}; do
+            if curl -fsSI --max-time 15 "https://so-bang-diem-epu.onrender.com/?release=$GITHUB_SHA" |
+              tr -d '\r' | grep -iqx "x-release-commit: $GITHUB_SHA"; then
+              echo "Đã triển khai $GITHUB_SHA"
+              exit 0
+            fi
+            sleep 12
+          done
+          echo "::error::Render chưa phục vụ đúng commit sau thời gian chờ."
+          exit 1
