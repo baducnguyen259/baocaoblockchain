@@ -11,6 +11,39 @@ const origin = "https://office.example";
 const registryId = `0x${"11".repeat(32)}`;
 const wallet = `0x${"22".repeat(20)}`;
 
+test("Chỉ quản trị viên cập nhật người cấp, QR không lộ thông tin sinh viên hoặc tài khoản", async () => {
+  const file = createDocument({
+    institution: "Trường Đại học Điện lực", studentId: "SV01", studentName: "Nguyễn An", program: "CNTT",
+    term: "Học kỳ 1", courses: [{ code: "IT01", title: "Toán", credits: 3, scoreHundredths: 850 }]
+  }, registryId);
+  const profile = { wallet, file, username: "admin", password_hash: "private" };
+  const store = {
+    session: token => ({ wallet: token.startsWith("a") ? wallet : "0x" + "33".repeat(20) }),
+    saveIssuer(username, address, fullName, position) {
+      if (username !== profile.username || address !== wallet) return false;
+      Object.assign(profile, { fullName, position });
+      return true;
+    },
+    issuerProfile: () => profile
+  };
+  const registry = { administrator: () => wallet, canIssue: () => true };
+  const api = createOfficeApi({ store, registry, registryId, origin });
+  const path = "/registrars/issuer";
+  const data = { username: "admin", wallet, fullName: "Trần Bình", position: "Trưởng phòng" };
+  const cookie = "__Host-office_session=" + "a".repeat(43);
+  assert.equal((await request(api, path, { data })).status, 401);
+  assert.equal((await request(api, path, { data, cookie: "__Host-office_session=" + "b".repeat(43) })).status, 403);
+  assert.equal((await request(api, path, { cookie, data: { ...data, position: " " } })).status, 400);
+  assert.equal((await request(api, path, { cookie, data: { ...data, username: "other" } })).status, 409);
+  assert.equal((await request(api, path, { cookie, data })).status, 200);
+  const lookup = "/issuer?fingerprint=" + file.fingerprint;
+  assert.deepEqual((await request(api, lookup)).body, {
+    wallet, fullName: data.fullName, position: data.position, institution: file.transcript.institution
+  });
+  assert.equal((await request(api, "/issuer?fingerprint=bad")).status, 400);
+  assert.equal((await request(api, "/issuer?fingerprint=" + registryId)).body, null);
+});
+
 // Gửi yêu cầu HTTP giả lập đến API và thu lại trạng thái, tiêu đề và nội dung phản hồi.
 async function request(api, url, { data, cookie, requestOrigin = origin, host } = {}) {
   const method = data === undefined ? "GET" : "POST";

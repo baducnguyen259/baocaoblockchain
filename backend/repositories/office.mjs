@@ -33,13 +33,30 @@ export async function openOfficeStore(connectionString, registryId) {
     campus: registryId ? postgresCampus(db, registryId) : null,
     // Đóng nhóm kết nối khi dịch vụ dừng.
     close: () => db.end(),
-    // Liệt kê tài khoản theo tên đăng nhập, loại trừ ví quản trị.
-    async registrars(administrator) {
+    // Lấy danh sách người cấp để Phòng đào tạo quản lý thông tin công khai.
+    async registrars() {
       const { rows } = await db.query(
-        "SELECT username, wallet, faculty FROM office_staff WHERE wallet IS NULL OR lower(wallet) <> lower($1) ORDER BY username",
-        [administrator]
+        'SELECT username, wallet, faculty, full_name AS "fullName", position_title AS position FROM office_staff ORDER BY username'
       );
       return rows;
+    },
+    // Chỉ cập nhật hồ sơ khi ví vẫn thuộc tài khoản đã chọn.
+    async saveIssuer(username, wallet, fullName, position) {
+      const result = await db.query(`
+        UPDATE office_staff SET full_name=$3, position_title=$4
+        WHERE username=$1 AND lower(wallet)=lower($2)
+      `, [username, wallet, fullName, position]);
+      return result.rowCount === 1;
+    },
+    // Ghép đúng người ký với bản ghi đã đối soát trong sổ hiện tại.
+    async issuerProfile(id, fingerprint) {
+      const { rows } = await db.query(`
+        SELECT t.wallet, t.file, s.full_name AS "fullName", s.position_title AS position
+        FROM office_transcripts t LEFT JOIN office_staff s
+          ON t.created_by=s.username AND lower(t.wallet)=lower(s.wallet)
+        WHERE t.registry_id=$1 AND t.fingerprint=$2 AND t.confirmed_at IS NOT NULL
+      `, [id, fingerprint]);
+      return rows[0];
     },
     // Tạo tài khoản giảng viên nếu tên đăng nhập chưa được sử dụng.
     async createRegistrar(username, passwordHash, faculty) {

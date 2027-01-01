@@ -20,7 +20,7 @@ export async function createDemoOffice({ verificationOrigin, registry, ledger, r
   const available = signers.slice(3).filter(signer => ![...users.values()].some(user => user.wallet === signer.address));
   for (const [index, username] of ["phongdaotao", "giaovu"].entries()) {
     const password = username === "phongdaotao" ? "123456789" : randomBytes(12).toString("base64url");
-    users.set(username, { username, faculty: users.get(username)?.faculty, wallet: signers[index].address, password_hash: await hashPassword(password) });
+    users.set(username, { ...users.get(username), username, wallet: signers[index].address, password_hash: await hashPassword(password) });
     console.log(`Đăng nhập demo ${username} · Mật khẩu phiên này: ${password}`);
   }
 
@@ -51,9 +51,24 @@ export async function createDemoOffice({ verificationOrigin, registry, ledger, r
     },
     // Xóa phiên demo khi đăng xuất.
     logout: (token) => sessions.delete(token),
-    // Liệt kê tên, ví và khoa của các tài khoản ngoài tài khoản quản trị.
-    registrars: (admin) => [...users.values()].filter(({ wallet }) => wallet !== admin)
-      .map(({ username, wallet, faculty }) => ({ username, wallet, faculty })),
+    // Lấy thông tin quản lý người cấp, loại bỏ mật khẩu.
+    registrars: () => [...users.values()].map(({ username, wallet, faculty, fullName, position }) =>
+      ({ username, wallet, faculty, fullName, position })),
+    // Ghi thông tin công khai cho đúng ví của tài khoản demo.
+    saveIssuer(username, wallet, fullName, position) {
+      const user = users.get(username);
+      if (user?.wallet !== wallet) return false;
+      users.set(username, { ...user, fullName, position });
+      return true;
+    },
+    // Đối chiếu người cấp với ví trên sổ demo.
+    async issuerProfile(id, fingerprint) {
+      const file = ledger.documents.get(fingerprint);
+      if (file?.registryId !== id) return null;
+      const { issuer } = await registry.records(fingerprint);
+      const user = [...users.values()].find(user => user.wallet === issuer);
+      return user && { file, wallet: issuer, fullName: user.fullName, position: user.position };
+    },
     // Cập nhật khoa của giảng viên nếu khoa cũ còn khớp với yêu cầu.
     assignFaculty(username, faculty, admin, previous) {
       const user = users.get(username);

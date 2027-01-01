@@ -833,6 +833,28 @@
           ]
         },
         {
+          "name": "7a. Cập nhật người cấp bảng điểm",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Origin", "value": "{{baseUrl}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/office/registrars/issuer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"{{teacherUser}}\",\"wallet\":\"{{wallet}}\",\"fullName\":\"Nguyễn Văn An\",\"position\":\"Giảng viên\"}"
+            }
+          }
+        },
+        {
+          "name": "7b. Tra cứu người cấp theo mã QR",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/office/issuer?fingerprint={{fingerprint}}"
+          }
+        },
+        {
           "name": "8. Gán hoặc đổi khoa",
           "request": {
             "method": "POST",

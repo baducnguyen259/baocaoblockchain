@@ -11,6 +11,9 @@ function Semester({ file, record }) {
   const average = termGpa10 ?? summary.average;
   return <section className="card my-4">
     <h2>{term}</h2>
+    <p>Người cấp · {record.fullName || "Chưa cập nhật"}</p>
+    <p>Chức vụ · {record.position || "Chưa cập nhật"}</p>
+    <p className="text-sm text-muted">Ví phát hành {record.issuer}</p>
     {Boolean(record.revokedAt) && <strong className="text-error">Đã thu hồi hoặc thay thế</strong>}
     <p className="mt-1 text-muted">
       {summary.credits} tín chỉ · Điểm trung bình {average === null ? "—" : scoreFormat.format(average)}
@@ -26,7 +29,7 @@ function Semester({ file, record }) {
     </table>
     <details className="text-sm text-muted">
       <summary className="cursor-pointer py-2 font-medium text-primary">Thông tin phát hành</summary>
-      <p>{dateFormat.format(Number(record.issuedAt) * 1000)} · Ví phát hành {record.issuer}</p>
+      <p>{dateFormat.format(Number(record.issuedAt) * 1000)}</p>
       <p className="mt-2">Mã xác thực {file.fingerprint}</p>
     </details>
   </section>;

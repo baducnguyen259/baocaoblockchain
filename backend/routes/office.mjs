@@ -1,4 +1,5 @@
 import { createCampus } from "../controllers/campus.mjs";
+import { digestDocument } from "#shared/transcript.js";
 import { documents } from "../controllers/documents.mjs";
 import { linkWallet, registrars } from "../controllers/registrars.mjs";
 import { fail, send } from "../middlewares/http.mjs";
@@ -27,6 +28,17 @@ export function createOfficeApi(options, campus = createCampus(options)) {
       const url = new URL(request.url, origin);
       const { pathname } = url;
       const method = request.method;
+      // Chỉ công khai trường và hồ sơ người cấp khi tệp khớp với mã QR.
+      if (method === "GET" && pathname === "/issuer") {
+        const fp = url.searchParams.get("fingerprint");
+        if (!/^0x[0-9a-f]{64}$/u.test(fp)) throw fail(400, "Mã xác thực không hợp lệ.");
+        const profile = await store.issuerProfile(options.registryId, fp);
+        if (!profile || profile.file.registryId !== options.registryId || digestDocument(profile.file) !== fp) {
+          return send(response, 200, null);
+        }
+        const { wallet, fullName, position, file } = profile;
+        return send(response, 200, { wallet, fullName, position, institution: file.transcript.institution });
+      }
       if (method !== "GET" && !validOfficeOrigin(request.headers, origin, demoCookie)) {
         throw fail(403, "Nguồn gửi yêu cầu không hợp lệ.");
       }
@@ -57,9 +69,9 @@ export function createOfficeApi(options, campus = createCampus(options)) {
       }
       if (!demoCookie && (await sessionInfo(staff)).pending) throw fail(403, "Cần quyền phát hành.");
 
-      const assign = pathname === "/registrars/faculty" && method === "POST";
-      if (assign || (pathname === "/registrars" && (method === "GET" || method === "POST"))) {
-        return await registrars(request, response, options, staff, campus, assign);
+      if ((method === "POST" && ["/registrars/faculty", "/registrars/issuer", "/registrars"].includes(pathname)) ||
+          (method === "GET" && pathname === "/registrars")) {
+        return await registrars(request, response, options, staff, campus, pathname);
       }
       // Bản demo dùng /demo-documents để lưu và đọc bảng điểm trong bộ nhớ.
       if (demoCookie) throw fail(404, "Đường dẫn không tồn tại.");

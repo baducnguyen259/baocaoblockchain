@@ -19,13 +19,15 @@ test("Wi-Fi verification renders ordered results and exposes only the read-only 
     })
   };
   const documents = new Map(files.map((file) => [file.fingerprint, file]));
-  const server = await startMobileVerification("127.0.0.1", 0, registry, registryId, documents);
+  const users = new Map([["admin", { wallet: "0x" + "11".repeat(20), fullName: "Nguyễn An", position: "Trưởng phòng" }]]);
+  const server = await startMobileVerification("127.0.0.1", 0, registry, registryId, documents, users);
   t.after(() => server.close());
   const origin = "http://127.0.0.1:" + server.address().port;
   const url = origin + "/?r=" + registryId + "&f=" + setCode(files);
   const response = await fetch(url);
   assert.equal(response.status, 200);
   const html = await response.text();
+  assert.match(html, /Nguyễn An.*Trưởng phòng.*0x1{40}/s);
   assert.match(html, /Nguyễn &lt;Minh&gt;/);
   assert.doesNotMatch(html, /<script/i);
   assert.match(html, /Học kỳ 1.*Học kỳ 2.*Đã thu hồi hoặc thay thế/s);

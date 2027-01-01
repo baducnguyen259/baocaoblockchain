@@ -42,7 +42,7 @@ try {
 
   const mobileHost = process.env.TRANSCRIPT_VERIFY_HOST;
   if (mobileHost) {
-    mobile = await startMobileVerification(mobileHost, webPort + 1, registry, deployment.registryId, documents);
+    mobile = await startMobileVerification(mobileHost, webPort + 1, registry, deployment.registryId, documents, ledger.users);
     demo.verificationOrigin = `http://${mobileHost}:${webPort + 1}`;
     console.log(`Xác minh QR chỉ đọc qua Wi-Fi: ${demo.verificationOrigin}`);
   }

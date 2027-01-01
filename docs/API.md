@@ -169,7 +169,7 @@ Phòng đào tạo. Lấy tên khoa từ danh sách trả về để dùng cho c
 curl.exe @http "$baseUrl/office/registrars"
 ```
 
-**HTTP 200** `{"users":[{"username":"gv_test","wallet":null,"faculty":"CNTT"}],"faculties":["CNTT"]}`
+**HTTP 200** `{"admin":{"username":"phongdaotao","wallet":"0x…","faculty":null,"fullName":null,"position":null},"users":[{"username":"gv_test","wallet":null,"faculty":"CNTT","fullName":null,"position":null}],"faculties":["CNTT"]}`
 
 403 nếu không phải quản trị viên.
 
@@ -187,6 +187,31 @@ ConvertTo-Json -InputObject $body -Depth 100 -Compress | curl.exe @http -X POST 
 **HTTP 201** `{"username":"gv_test","wallet":null,"faculty":"CNTT"}`
 
 400 khoa chưa có trong hồ sơ sinh viên, 409 trùng tên.
+
+### 7a. Cập nhật người cấp bảng điểm
+
+`POST /office/registrars/issuer`
+
+Chỉ Phòng đào tạo. Chọn đúng cặp tài khoản và ví từ `admin` hoặc `users`. Họ tên và chức vụ (mỗi trường tối đa 120 ký tự) hiển thị công khai cho cả QR cũ của ví đó. Đây là hồ sơ hiện tại do trường quản lý, có thể thay đổi sau ngày ký.
+
+```powershell
+$body = @{ username = $teacherUser; wallet = $wallet; fullName = 'Nguyễn Văn An'; position = 'Giảng viên' }
+ConvertTo-Json -InputObject $body -Depth 100 -Compress | curl.exe @http -X POST --data-binary "@-" "$baseUrl/office/registrars/issuer"
+```
+
+**HTTP 200** `null`. 409 nếu ví không khớp tài khoản.
+
+### 7b. Tra cứu người cấp theo mã QR
+
+`GET /office/issuer?fingerprint=…`
+
+Công khai. Đối chiếu trường `wallet` với ví ký trên blockchain trước khi hiển thị hồ sơ. Với QR nhiều kỳ, tra từng mã riêng.
+
+```powershell
+curl.exe "$baseUrl/office/issuer?fingerprint=$fingerprint"
+```
+
+**HTTP 200** `{"institution":"Trường Đại học Điện lực","wallet":"0x…","fullName":"Nguyễn Văn An","position":"Giảng viên"}` hoặc `null` khi chưa có bản ghi khớp.
 
 ### 8. Gán hoặc đổi khoa
 

@@ -4,14 +4,30 @@ import { fail, readJson, send } from "../middlewares/http.mjs";
 import { hashPassword, OFFICE_USER } from "../services/password.mjs";
 
 /** Cho phép Phòng đào tạo xem, tạo tài khoản giảng viên và gán hoặc gỡ khoa. */
-export async function registrars(request, response, { store, registry, demoCookie }, staff, campus, assign) {
+export async function registrars(request, response, { store, registry, demoCookie }, staff, campus, pathname) {
   const administrator = await registry.administrator();
   if (staff.wallet !== administrator) throw fail(403, "Chỉ Phòng đào tạo được cấp tài khoản giảng viên.");
-  const faculties = await campus.faculties();
-  if (request.method === "GET") return send(response, 200, { users: await store.registrars(administrator), faculties });
+  if (request.method === "GET") {
+    const accounts = await store.registrars();
+    const admin = accounts.find(user => user.wallet?.toLowerCase() === administrator.toLowerCase());
+    return send(response, 200, { users: accounts.filter(user => user !== admin), admin, faculties: await campus.faculties() });
+  }
   const data = await readJson(request);
   const username = typeof data?.username === "string" ? data.username.trim().toLowerCase() : "";
   if (!OFFICE_USER.test(username)) throw fail(400, "Tên đăng nhập cần 3–64 ký tự gồm chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.");
+  if (pathname === "/registrars/issuer") {
+    const { wallet, fullName, position } = data;
+    if (!isAddress(wallet) || [fullName, position].some(value =>
+      typeof value !== "string" || !value.trim() || value.length > 120)) {
+      throw fail(400, "Cần ví hợp lệ, họ tên và chức vụ tối đa 120 ký tự mỗi trường.");
+    }
+    if (!await store.saveIssuer(username, wallet, fullName.trim(), position.trim())) {
+      throw fail(409, "Ví không khớp với tài khoản người cấp.");
+    }
+    return send(response, 200, null);
+  }
+  const assign = pathname === "/registrars/faculty";
+  const faculties = await campus.faculties();
   const faculty = data.faculty;
   const removing = assign && faculty === null;
   if (removing) {

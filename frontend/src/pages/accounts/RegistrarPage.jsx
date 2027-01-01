@@ -6,6 +6,11 @@ import { officeRequest } from "../../services/office.js";
 export function RegistrarPage({ chain, account, writing, setWriting }) {
   const [faculties, setFaculties] = useState([]);
   const [registrars, setRegistrars] = useState([]);
+  const [admin, setAdmin] = useState(null);
+  const [issuerWallet, setIssuerWallet] = useState("");
+  const [issuerStatus, setIssuerStatus] = useState(null);
+  const issuers = [admin, ...registrars].filter(user => user?.wallet);
+  const issuer = issuers.find(user => user.wallet === issuerWallet) ?? admin;
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
@@ -13,7 +18,8 @@ export function RegistrarPage({ chain, account, writing, setWriting }) {
   useEffect(() => {
     let current = true;
     setLoading(true);
-    officeRequest("registrars").then(async ({ users, faculties }) => {
+    officeRequest("registrars").then(async ({ users, faculties, admin }) => {
+      if (current) setAdmin(admin);
       if (current) setFaculties(faculties);
       const rows = await Promise.all(users.map(async (user) => ({
         ...user, allowed: user.wallet && await chain.canIssue(user.wallet)
@@ -26,6 +32,25 @@ export function RegistrarPage({ chain, account, writing, setWriting }) {
     });
     return () => { current = false; };
   }, [chain, revision]);
+
+  // Lưu danh tính công khai gắn với ví đã chọn.
+  async function saveIssuer(event) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    setWriting(true);
+    try {
+      await officeRequest("registrars/issuer", {
+        username: issuer.username, wallet: issuer.wallet,
+        fullName: fields.get("fullName"), position: fields.get("position")
+      });
+      setIssuerStatus({ text: "Đã cập nhật thông tin người cấp.", tone: "good" });
+      setRevision(value => value + 1);
+    } catch (error) {
+      setIssuerStatus({ text: error.message, tone: "bad" });
+    } finally {
+      setWriting(false);
+    }
+  }
 
   // Cấp quyền cho ví sau khi giảng viên đã được phân công khoa.
   async function grant(user) {
@@ -141,6 +166,24 @@ export function RegistrarPage({ chain, account, writing, setWriting }) {
           <button className="button primary" disabled={writing || loading || !faculties.length} type="submit">Cấp tài khoản giảng viên</button>
           <div className="span-two"><Feedback id="registrar-status" status={status} /></div>
         </form>
+        {issuer && <form className="card field-grid" onSubmit={saveIssuer}>
+          <h2 className="span-two">Thông tin người cấp bảng điểm</h2>
+          <p className="span-two">Họ tên và chức vụ hiện tại sẽ hiển thị công khai khi quét QR, kể cả với bảng điểm đã cấp bằng ví này.</p>
+          <label className="span-two min-w-0">Tài khoản và ví ký
+            <select className="w-full min-w-0 truncate" value={issuer.wallet} disabled={writing || loading}
+              onChange={event => { setIssuerWallet(event.target.value); setIssuerStatus(null); }}>
+              {issuers.map(user => <option key={user.wallet} value={user.wallet}>{user.username} · {user.wallet}</option>)}
+            </select>
+          </label>
+          <label key={issuer.wallet + "-name"}>Họ và tên người cấp
+            <input name="fullName" required maxLength={120} defaultValue={issuer.fullName ?? ""} disabled={writing || loading} />
+          </label>
+          <label key={issuer.wallet + "-position"}>Chức vụ
+            <input name="position" required maxLength={120} defaultValue={issuer.position ?? ""} disabled={writing || loading} />
+          </label>
+          <button className="button primary" disabled={writing || loading}>Lưu thông tin người cấp</button>
+          <Feedback id="issuer-status" status={issuerStatus} />
+        </form>}
         <section className="card">
           <div className="card-header split">
             <h2>Danh sách giảng viên</h2>

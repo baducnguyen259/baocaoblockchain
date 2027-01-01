@@ -9,7 +9,7 @@ import { QrCode } from "../../components/ui/QrCode.jsx";
 import { readSharedTranscript, TranscriptShare } from "../../components/ui/TranscriptShare.jsx";
 import { isShareCode } from "#shared/shareCode.js";
 import { pdfFingerprints, readLookupInput, readVerifiedDocument, verifyDocumentContent } from "../../services/verification.js";
-import { DocumentDetails, IssuerDetails } from "./VerificationDetails.jsx";
+import { ChainDetails, DocumentDetails } from "./VerificationDetails.jsx";
 
 const initialStatus = { text: "Chọn tệp để bắt đầu xác minh." };
 
@@ -54,6 +54,7 @@ export function VerifyPage({ active, chain, connectionError, autoFingerprint, au
         }
         const files = await Promise.all(fingerprints.map((hash) => readVerifiedDocument(chain, hash)));
         if (files.some((file) => !file)) {
+          setChainOnlyRecord(records.map((record, i) => ({ fingerprint: fingerprints[i], record })));
           setStatus({ text: `Có ${records.length} mã còn hiệu lực trên blockchain. Tải lên tệp JSON để đối chiếu sinh viên và điểm từng kỳ.` });
           return;
         }
@@ -87,7 +88,7 @@ export function VerifyPage({ active, chain, connectionError, autoFingerprint, au
       }
       const file = sharedFile ?? await readVerifiedDocument(chain, fp);
       if (file) setResult({ file, record, shareCode });
-      else setChainOnlyRecord({ fingerprint: fp, record });
+      else setChainOnlyRecord([{ fingerprint: fp, record }]);
       setStatus(record.replacement
         ? { text: "Đã được thay thế. Hãy xác minh bản đính chính.", tone: "bad" }
         : record.revokedAt
@@ -130,6 +131,7 @@ export function VerifyPage({ active, chain, connectionError, autoFingerprint, au
         if (fingerprints.length > 1) {
           const records = await Promise.all(fingerprints.map(fp => chain.lookup(fp)));
           const invalid = records.filter(record => !record || record.revokedAt).length;
+          if (!invalid) setChainOnlyRecord(records.map((record, i) => ({ fingerprint: fingerprints[i], record })));
           setStatus(invalid
             ? { text: `PDF khớp mã băm nhưng có ${invalid}/${records.length} học kỳ không tìm thấy hoặc đã hết hiệu lực.`, tone: "bad" }
             : { text: `PDF khớp mã băm. Cả ${records.length} học kỳ đều còn hiệu lực trên blockchain.`, tone: "good" });
@@ -138,7 +140,7 @@ export function VerifyPage({ active, chain, connectionError, autoFingerprint, au
         const [fingerprint] = fingerprints;
         const record = await chain.lookup(fingerprint);
         if (!record) throw Error("Không tìm thấy mã trên blockchain.");
-        setChainOnlyRecord({ fingerprint,record });
+        setChainOnlyRecord([{ fingerprint, record }]);
         setStatus(record.revokedAt
           ? { text:record.replacement ? "PDF đã được thay thế." : "PDF đã bị thu hồi.", tone:"bad" }
           : { text:"PDF khớp mã băm đã đăng ký. Bảng điểm còn hiệu lực trên blockchain.", tone:"good" });
@@ -262,12 +264,7 @@ export function VerifyPage({ active, chain, connectionError, autoFingerprint, au
               </div>
             </>
           )}
-          {chainOnlyRecord && (
-            <dl className="document-meta">
-              <div><dt>Mã xác thực</dt><dd>{chainOnlyRecord.fingerprint}</dd></div>
-              <IssuerDetails record={chainOnlyRecord.record} registryId={chain.config.registryId} />
-            </dl>
-          )}
+          {chainOnlyRecord && <ChainDetails key={chainOnlyRecord[0].fingerprint} entries={chainOnlyRecord} registryId={chain.config.registryId} />}
         </section>
       </div>
     </section>
