@@ -71,3 +71,11 @@ ALTER TABLE office_transcripts ADD COLUMN IF NOT EXISTS previous_fp text;
 ALTER TABLE office_transcripts ADD COLUMN IF NOT EXISTS revoke_hash text;
 UPDATE office_transcripts t SET previous_fp=e.previous FROM campus_edits e
   WHERE e.registry_id=t.registry_id AND e.fp=t.fingerprint AND t.previous_fp IS NULL;
+
+-- Lưu bản mã theo sổ. Không lưu mã đọc hoặc khóa quản lý dạng rõ.
+CREATE TABLE IF NOT EXISTS transcript_shares (
+  registry_id text NOT NULL,
+  code_hash text NOT NULL,
+  data jsonb NOT NULL,
+  PRIMARY KEY (registry_id, code_hash)
+);

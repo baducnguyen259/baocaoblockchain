@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
+import { postgresShares } from "./shares.mjs";
 import { reconciliationStore } from "./reconciliation.mjs";
 import { importCampus, postgresCampus } from "./campus.mjs";
 
@@ -17,7 +18,7 @@ const encodeScope = scope => scope === null ? null : JSON.stringify(scope ?? [])
 /** Mở nhóm kết nối PostgreSQL và khởi tạo các bảng của Phòng đào tạo. */
 export async function openOfficeStore(connectionString, registryId) {
   if (!connectionString) throw new Error("Cần cấu hình DATABASE_URL.");
-  const db = new pg.Pool({ connectionString, connectionTimeoutMillis: 5000 });
+  const db = new pg.Pool({ connectionString, connectionTimeoutMillis: process.env.RENDER_EXTERNAL_URL ? 15000 : 5000 });
   db.on("error", () => console.error("Kết nối PostgreSQL bị gián đoạn."));
   try {
     const schema = await readFile(new URL("../../database/schema.sql", import.meta.url), "utf8");
@@ -28,6 +29,7 @@ export async function openOfficeStore(connectionString, registryId) {
     throw error;
   }
   return {
+    shares: process.env.RENDER_EXTERNAL_URL ? postgresShares(db, registryId) : undefined,
     campus: registryId ? postgresCampus(db, registryId) : null,
     // Đóng nhóm kết nối khi dịch vụ dừng.
     close: () => db.end(),

@@ -31,9 +31,8 @@ export function importShares(source, destination) {
 if (!process.env.TRANSCRIPT_SHARE_DIR) importShares(join(tmpdir(), `transcript-shares-${projectKey}`), directory);
 
 /** Dùng giá trị băm SHA-256 làm tên tệp để tránh lộ mã chia sẻ trong đường dẫn lưu trữ. */
-function sharePath(code) {
-  const name = createHash("sha256").update(code).digest("hex");
-  return join(directory, `${name}.json`);
+function shareKeyId(code) {
+  return createHash("sha256").update(code).digest("hex");
 }
 
 /** Bỏ tiền tố bd1_ và giải mã Base64URL để lấy khóa AES 32 byte từ mã chia sẻ. */
@@ -46,7 +45,7 @@ function shareKey(code) {
  * bảng điểm trong thời hạn đã chọn mà không cần đăng nhập vào tài khoản phòng đào tạo.
  * Việc kiểm tra trạng thái phát hành và thu hồi trên blockchain diễn ra riêng.
  */
-export async function shareRoutes(request, response) {
+export async function shareRoutes(request, response, shares) {
   const path = request.url;
   if (!["/create","/read","/status","/revoke"].includes(path)) return send(response, 404, null);
   if (request.method !== "POST") return send(response, 405, null);
@@ -65,8 +64,10 @@ export async function shareRoutes(request, response) {
     // /read kiểm tra hạn dùng rồi dùng khóa trong mã chia sẻ để giải mã và xác thực dữ liệu.
     if (path !== "/create") {
       if (!isShareCode(value?.code)) return send(response, 400, null);
-      const target = sharePath(value.code);
-      const stored = JSON.parse(readFileSync(target, "utf8"));
+      const key = shareKeyId(value.code);
+      const target = join(directory, key + ".json");
+      let stored = shares ? await shares.get(key) : JSON.parse(readFileSync(target, "utf8"));
+      if (!stored) return send(response,404,null);
       // Ghi vào tệp tạm rồi thay tệp cũ để cập nhật lượt xem hoặc trạng thái thu hồi.
       function save() {
         const temp = target + ".tmp";
@@ -76,9 +77,12 @@ export async function shareRoutes(request, response) {
       if (path !== "/read") {
         if (!stored.manager || createHash("sha256").update(value.secret).digest("hex") !== stored.manager) return send(response,403,null);
         if (path === "/revoke") {
-          stored.revoked = true;
-          delete stored.payload;
-          save();
+          if (shares) stored = await shares.revoke(key);
+          else {
+            stored.revoked = true;
+            delete stored.payload;
+            save();
+          }
         }
         return send(response,200,{ views:stored.views, expiresAt:stored.expiresAt, revoked:!!stored.revoked });
       }
@@ -87,8 +91,12 @@ export async function shareRoutes(request, response) {
       const decipher = createDecipheriv("aes-256-gcm", shareKey(value.code), Buffer.from(stored.iv, "base64"));
       decipher.setAuthTag(Buffer.from(stored.tag, "base64"));
       const json = Buffer.concat([decipher.update(Buffer.from(stored.payload, "base64")), decipher.final()]).toString("utf8");
-      stored.views = (stored.views || 0) + 1;
-      save();
+      if (shares) {
+        if (!await shares.viewed(key)) return send(response,404,null);
+      } else {
+        stored.views = (stored.views || 0) + 1;
+        save();
+      }
       return send(response, 200, JSON.parse(json));
     }
 
@@ -106,10 +114,15 @@ export async function shareRoutes(request, response) {
     // Tệp lưu bản mã, thời hạn, vector khởi tạo và thẻ xác thực. Khóa nằm trong mã trả cho người gửi.
     const stored = { manager, views:0, expiresAt: Date.now() + days * day, iv: iv.toString("base64"),
       tag: cipher.getAuthTag().toString("base64"), payload: payload.toString("base64") };
-    await mkdir(directory, { recursive: true, mode: 0o700 });
-    await writeFile(sharePath(code), JSON.stringify(stored), { flag: "wx", mode: 0o600 });
+    const key = shareKeyId(code);
+    if (shares) await shares.create(key,stored);
+    else {
+      await mkdir(directory, { recursive: true, mode: 0o700 });
+      await writeFile(join(directory, key + ".json"), JSON.stringify(stored), { flag: "wx", mode: 0o600 });
+    }
     return send(response, 201, { code, secret, expiresAt:stored.expiresAt, views:0 });
   } catch (error) {
+    if (shares && error.code) return send(response,503,null);
     return send(response, error.code === "ENOENT" ? 404 : 400, null);
   }
 }
@@ -118,7 +131,7 @@ export async function shareRoutes(request, response) {
 export function transcriptSharing() {
   // Vite bỏ tiền tố /transcript-sharing trước khi chuyển yêu cầu cho shareRoutes.
   const install = (server) => {
-    server.middlewares.use("/transcript-sharing", shareRoutes);
+    server.middlewares.use("/transcript-sharing", (req,res) => shareRoutes(req,res));
   };
   return { name: "transcript-sharing", configureServer: install, configurePreviewServer: install };
 }

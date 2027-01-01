@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: so-bang-diem-epu
+    runtime: node
+    region: singapore
+    plan: free
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: npm ci --include=dev && npm run build && cp blockchain/sepolia-public.json dist/deployment.json
+    startCommand: node backend/server.js
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: BIND_HOST
+        value: 0.0.0.0
+      - key: DATABASE_URL
+        sync: false

@@ -48,7 +48,7 @@ async function serve(request, response) {
   }
   if (pathname.startsWith("/transcript-sharing/")) {
     request.url = pathname.slice("/transcript-sharing".length);
-    return shareRoutes(request, response);
+    return shareRoutes(request, response, store.shares);
   }
   const path = pathname === "/" ? "index.html" : pathname.slice(1);
   if (!["index.html", "deployment.json", "favicon.png"].includes(path) &&
