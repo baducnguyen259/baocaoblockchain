@@ -65,7 +65,7 @@ function Results({ person, chain, onPrint }) {
   const courses = conflict ? [] : active.flatMap(row => row.file.transcript.courses);
   const { average } = gradeSummary(courses);
   const { value,rank } = gradePointDetails(courses);
-  const studentInfo = [person.institution,person.program,person.faculty,person.className,person.cohort].filter(Boolean).join(" · ");
+  const studentInfo = [person.institution,person.program,person.faculty,person.className].filter(Boolean).join(" · ");
   return <section className="card student-results clear-both">
     <div className="flex flex-wrap items-center gap-3.5 [&_p]:text-[.9rem] min-[651px]:[&_.button]:ml-auto">
       <GraduationCap className="size-12 rounded-[14px] bg-tint p-[9px] text-primary"/>
