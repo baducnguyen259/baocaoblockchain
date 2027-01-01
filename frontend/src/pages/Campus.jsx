@@ -177,7 +177,7 @@ function StudentDetail({ person, onBack, submit, ...props }) {
           autoComplete={name==="password" ? "new-password" : "off"} defaultValue={person[name] || ""}/>
       </label>)}</div>
       <small>Để trống mật khẩu nếu giữ nguyên. Mật khẩu mới cần ít nhất 8 ký tự. Sửa hồ sơ không thay đổi bảng điểm đã cấp.</small>
-      {person.username && <label><input className="justify-self-start" type="checkbox" name="disable"/> Khóa tài khoản sinh viên</label>}
+      {person.username && <label className="flex! w-fit cursor-pointer items-center gap-2 whitespace-nowrap"><input type="checkbox" name="disable"/> Khóa tài khoản sinh viên</label>}
       <div className="flex flex-wrap items-center gap-3 [&_.primary]:w-auto max-[651px]:[&_.button]:flex-auto"><button className="button primary">Lưu hồ sơ</button><button type="button" className="button secondary" onClick={onBack}>Đóng</button></div>
     </form>}
     {person.files && <Results {...props} person={person}/>}
