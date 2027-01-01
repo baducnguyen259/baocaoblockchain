@@ -1,5 +1,5 @@
 import { ShortText } from "../../components/ui/ShortText.jsx";
-import { gpa } from "#shared/gpa.js";
+import { gpa, gradeLabel } from "#shared/gpa.js";
 import { gradeSummary } from "#shared/transcript.js";
 import { dateFormat, formatCourseScore, scoreFormat, verificationUrl } from "../../utils/format.js";
 
@@ -47,7 +47,7 @@ export function DocumentDetails({ file, record }) {
           <tbody>
             {courses.map(({ code, title, credits, scoreHundredths }) => (
               <tr key={code}>
-                <td><ShortText>{`${code} · ${title}`}</ShortText></td><td>{credits}</td><td>{formatCourseScore(scoreHundredths) || "Chưa có điểm"}</td>
+                <td><ShortText>{`${code} · ${title}`}</ShortText></td><td>{credits}</td><td>{formatCourseScore(scoreHundredths) || "Chưa có điểm"}<small className="block">{gradeLabel(scoreHundredths)}</small></td>
               </tr>
             ))}
           </tbody>

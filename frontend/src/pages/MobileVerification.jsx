@@ -1,4 +1,5 @@
 import { ShortText } from "../components/ui/ShortText.jsx";
+import { gradeLabel, gpa } from "#shared/gpa.js";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { gradeSummary } from "#shared/transcript.js";
@@ -14,10 +15,11 @@ function Semester({ file, record }) {
     <p className="mt-1 text-muted">
       {summary.credits} tín chỉ · Điểm trung bình {average === null ? "—" : scoreFormat.format(average)}
     </p>
+    <p>GPA · {gpa(courses)}</p>
     <table className="my-4 [&_td]:px-1 [&_th]:px-1">
       <thead><tr><th>Học phần</th><th className="text-right">TC</th><th className="text-right">Điểm</th></tr></thead>
       <tbody>{courses.map(course => <tr key={course.code}>
-        <td><ShortText>{course.title}</ShortText><small className="block text-muted">{course.code}</small></td>
+        <td><ShortText>{course.title}</ShortText><small className="block text-muted">{course.code}</small><small className="block">{gradeLabel(course.scoreHundredths)}</small></td>
         <td className="text-right">{course.credits}</td>
         <td className="text-right whitespace-nowrap">{formatCourseScore(course.scoreHundredths) || "—"}</td>
       </tr>)}</tbody>

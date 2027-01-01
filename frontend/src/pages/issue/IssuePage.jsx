@@ -1,5 +1,5 @@
 import { BookOpen, CalendarDays, Contact, FileOutput, Plus, Printer, ShieldCheck, UserSearch } from "lucide-react";
-import { cumulativeGpa4, gradePointDetails } from "#shared/gpa.js";
+import { cumulativeGpa4, gradedTerms, gradeLabel, gradePointDetails } from "#shared/gpa.js";
 import { useRef, useState } from "react";
 import { COURSE_DETAILS, createDocument, digestDocument, gradeSummary, MAX_COURSES, MAX_FILE_BYTES,
   parseDocument, transcriptFields } from "#shared/transcript.js";
@@ -75,8 +75,7 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
   const nextCourse = useRef(1);
   const pending = useRef(null);
 
-  const previews = terms.map(({ rows, termGpa4 }) => ({
-    termGpa4,
+  const previews = terms.map(({ rows }) => ({
     courses: readCourses(rows).filter(({ credits, scoreHundredths }) =>
       Number.isInteger(credits) && credits >= 1 && credits <= 30 &&
       (scoreHundredths === null || (Number.isFinite(scoreHundredths) && scoreHundredths >= 0 && scoreHundredths <= 1000))
@@ -172,7 +171,7 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
   function readTranscripts() {
     const info = Object.fromEntries(studentFields.map(({ name }) => [name, (student[name] ?? "").trim()]));
     const seen = new Set();
-    return terms.map(({ rows, term, ...extra }, index) => {
+    const transcripts = terms.map(({ rows, term, ...extra }, index) => {
       try {
         if (rows.some(row => !row.original && !componentKeys(Number(row.credits)).length)) {
           throw new Error("Số tín chỉ phải là 2, 3, 4 hoặc 8.");
@@ -190,6 +189,7 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
         throw new Error(`${term.trim() || `Học kỳ thứ ${index + 1}`} · ${error.message}`);
       }
     });
+    return gradedTerms(transcripts);
   }
 
   // Xử lý yêu cầu in nháp hoặc phát hành từ biểu mẫu nhập điểm.
@@ -482,6 +482,7 @@ export function IssuePage({ manageStudents, active, chain, connectionError, acco
                             </label>
                           ))}
                         </div>
+                        {row.score !== "" && <strong>{gradeLabel(Math.round(Number(row.score) * 100))}</strong>}
                       </div>
                     )}
                   </div>

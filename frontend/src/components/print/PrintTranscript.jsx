@@ -1,10 +1,11 @@
-import { cumulativeGpa4, gpa } from "#shared/gpa.js";
+import { courseGrade, cumulativeGpa4, gpa, gradedTerms, gradeLabel } from "#shared/gpa.js";
 import { COURSE_DETAILS, gradeSummary, TERM_DETAILS } from "#shared/transcript.js";
 import { dateFormat, formatCourseScore, scoreFormat } from "../../utils/format.js";
 import "./print.css";
 
 function CumulativeGpa({ terms }) {
-  const value = cumulativeGpa4(terms.filter(({ record }) => !record?.revokedAt).map(({ file }) => file.transcript));
+  const active = terms.filter(({ record }) => !record?.revokedAt).map(({ file }) => file.transcript);
+  const value = terms.length === 1 && active.length ? gradedTerms(active)[0].cumulativeGpa4 ?? null : cumulativeGpa4(active);
   return <div><dt>GPA tích lũy (hệ 4)</dt><dd>{value === null ? "—" : value.toFixed(2) + " / 4"}</dd></div>;
 }
 
@@ -57,7 +58,6 @@ export function PrintTranscript({ data }) {
 
 const regularFields = ["regular1", "regular2", "regular3", "regular4"];
 const detailAfterRegular = ["regularAverage", "examEligible", "finalExam"];
-const detailAfterScore = ["letterGrade", "note", "passed"];
 const summaryFields = [
   ["termGpa10", TERM_DETAILS.termGpa10], ["termGpa4", TERM_DETAILS.termGpa4],
   ["registeredCredits", TERM_DETAILS.registeredCredits], ["totalCreditsEarned", ["Tổng số tín chỉ tích lũy", "integer"]],
@@ -75,7 +75,8 @@ function hasDetails(transcript) {
     transcript.courses.some((course) => Object.keys(COURSE_DETAILS).some((key) => course[key] !== undefined));
 }
 
-function DetailedCourses({ transcript, combined }) {
+function DetailedCourses({ transcript: source, combined }) {
+  const [transcript] = gradedTerms([source]);
   const termSummary = summaryFields.filter(([key]) => transcript[key] != null &&
     (!combined || key === "termGpa10" || key === "termGpa4"));
   const detailHeader = (key) => <th key={key} scope="col" rowSpan={2}>{COURSE_DETAILS[key][0]}</th>;
@@ -92,7 +93,7 @@ function DetailedCourses({ transcript, combined }) {
             <th scope="colgroup" colSpan={4}>Thường xuyên · Hệ số 1</th>
             {detailAfterRegular.map(detailHeader)}
             <th scope="col" rowSpan={2}>Điểm tổng kết</th>
-            {detailAfterScore.map(detailHeader)}
+            {detailHeader("letterGrade")}<th rowSpan={2}>Hệ 4</th>{detailHeader("note")}<th rowSpan={2}>Trạng thái</th>
           </tr>
           <tr>{regularFields.map((key, index) => <th key={key} scope="col">{index + 1}</th>)}</tr>
         </thead>
@@ -103,7 +104,8 @@ function DetailedCourses({ transcript, combined }) {
               {regularFields.map((key) => detailCell(course, key))}
               {detailAfterRegular.map((key) => detailCell(course, key))}
               <td>{formatCourseScore(course.scoreHundredths)}</td>
-              {detailAfterScore.map((key) => detailCell(course, key))}
+              {detailCell(course, "letterGrade")}<td>{printValue(courseGrade(course.scoreHundredths)?.points, "decimal")}</td>
+              {detailCell(course, "note")}{detailCell(course, "passed")}
             </tr>
           ))}
         </tbody>
@@ -133,7 +135,7 @@ function Courses({ courses }) {
         {courses.map(({ code, title, credits, scoreHundredths }) => (
           <tr key={code}>
             <td>{code}</td>
-            <td>{title}</td>
+            <td>{title}<small className="block">{gradeLabel(scoreHundredths)}</small></td>
             <td className="text-center">{credits}</td>
             <td className="text-center">{formatCourseScore(scoreHundredths)}</td>
           </tr>

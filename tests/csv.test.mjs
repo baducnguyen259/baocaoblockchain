@@ -25,6 +25,17 @@ test("CSV tiếng Việt giữ nguyên điểm, mã lớp và tổng kết theo 
   assert.throws(() => parseTranscriptCsv(csv.replace("8,71", "9,71")), e => e.errors[0].includes("Dòng 13"));
 });
 
+test("CSV tính lại điểm chữ, trạng thái và GPA khi dữ liệu nhập vẫn theo thang cũ", () => {
+  const [term] = parseTranscriptCsv([
+    "studentId,studentName,institution,program,term,courseCode,courseTitle,credits,score,letterGrade,passed,termGpa4",
+    "SV01,Tên,Trường,CNTT,HK1,HP01,Môn 1,3,8.41,B,Đạt,3",
+    "SV01,Tên,Trường,CNTT,HK1,HP02,Môn 2,2,6.65,C,Đạt,3"
+  ].join("\n"));
+  assert.deepEqual(term.courses.map(c => c.letterGrade), ["B+", "C+"]);
+  assert.equal(term.courses[1].passed, "Đạt (Trung bình khá)");
+  assert.equal(term.termGpa4, 3.1);
+});
+
 test("Mẫu CSV tính điểm 2–4 tín chỉ giống nhập tay", () => {
   const csv = readFileSync(new URL("../frontend/src/pages/issue/bang-diem-mau.csv", import.meta.url), "utf8");
   const [term] = parseTranscriptCsv(csv);

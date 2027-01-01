@@ -40,10 +40,18 @@ test("PDF nháp một kỳ có điểm tiếng Việt, không chứa mã QR ho�
   const pages = await readPages([files[2]]);
   assert.equal(pages.length, 1);
   assert.match(pages[0].text, /Trường Đại học Điện lực.*BẢN NHÁP.*HK9.*0101004588.*Đồ án tốt nghiệp.*8,71/);
-  assert.match(pages[0].text, /STT.*Mã lớp.*Thường xuyên.*Cuối kỳ.*Ghi chú.*Đạt/);
+  assert.match(pages[0].text, /STT.*Mã lớp.*Thường xuyên.*Cuối kỳ.*Hệ 4.*Ghi chú.*Trạng thái/);
   assert.match(pages[0].text, /Điểm trung bình học kỳ hệ 10.*Điểm trung bình học kỳ hệ 4.*Tổng số tín chỉ.*Xử lý học vụ/);
   assert.equal(pages[0].image, false);
   assert.deepEqual(pages[0].links, []);
+});
+
+test("PDF tính lại B+ và hệ 4 từ điểm tổng kết gốc", async () => {
+  const term = files[0].transcript;
+  const [page] = await readPages([{ transcript: { ...term, termGpa4: 3,
+    courses: [{ ...term.courses[0], scoreHundredths: 841, letterGrade: "B" }] } }]);
+  assert.match(page.text, /8,41\s+B\+\s+3,50\s+Đạt\s+\(Khá\s+giỏi\)/);
+  assert.match(page.text, /học kỳ hệ 4:\s+3,50/);
 });
 
 test("PDF đã cấp sắp đúng thứ tự các kỳ trong cùng một tài liệu và gắn QR cùng liên kết xác minh", async () => {

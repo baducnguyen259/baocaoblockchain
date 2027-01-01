@@ -2,7 +2,7 @@ import { ShortText } from "../components/ui/ShortText.jsx";
 import { ArrowLeft, Blocks, CheckCircle2, ChevronRight, Download, FileUp, GraduationCap, Search, UserPlus, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatEther } from "ethers";
-import { gpa, gradePointDetails, hasConflictingTerms } from "#shared/gpa.js";
+import { gpa, gradeLabel, gradeScale, gradePointDetails, hasConflictingTerms } from "#shared/gpa.js";
 import { gradeSummary } from "#shared/transcript.js";
 import { compareAcademicTerms } from "#shared/academicTerms.js";
 import { officeRequest } from "../services/office.js";
@@ -21,7 +21,8 @@ const fields = [...studentFields, {name:"className",label:"Lớp"}, {name:"facul
 function Courses({ file }) {
   return <table><thead><tr><th>Mã môn</th><th>Học phần</th><th>TC</th><th>Điểm</th></tr></thead>
     <tbody>{file.transcript.courses.map(c => <tr key={c.code}><td>{c.code}</td><td><ShortText>{c.title}</ShortText></td>
-      <td>{c.credits}</td><td>{c.scoreHundredths === null ? "—" : c.scoreHundredths/100}</td></tr>)}</tbody></table>;
+      <td>{c.credits}</td><td>{c.scoreHundredths === null ? "—" : c.scoreHundredths/100}
+        <small className="block">{gradeLabel(c.scoreHundredths)}</small></td></tr>)}</tbody></table>;
 }
 
 function Changes({ before, after }) {
@@ -82,7 +83,12 @@ function Results({ person, chain, onPrint }) {
         <div><dt>Xếp loại tham khảo</dt><dd>{rank}</dd></div>
       </dl>
       <details className="border-0 bg-transparent p-0 text-[.9rem] [&_summary]:m-0"><summary>Cách tính GPA</summary>
-        <p>Tính theo tín chỉ của mọi lần học có điểm còn hiệu lực. A ≥ 8,5 · B ≥ 7 · C ≥ 5,5 · D ≥ 4 · F dưới 4 tương ứng 4–0.</p>
+        <p>Tính theo tín chỉ của mọi lần học có điểm còn hiệu lực. Điểm chưa có không tính vào GPA.</p>
+        <table><thead><tr><th>Hệ 10</th><th>Chữ</th><th>Hệ 4</th><th>Trạng thái</th></tr></thead>
+          <tbody>{gradeScale.map(({min,letter,points,status}) => <tr key={letter}>
+            <td>{min ? "≥ " + (min / 100).toLocaleString("vi-VN") : "< 4"}</td>
+            <td>{letter}</td><td>{points.toFixed(1).replace(".", ",")}</td><td>{status}</td>
+          </tr>)}</tbody></table>
       </details>
     </>}
     {rows.length > 0 && <h3>Bảng điểm từng kỳ</h3>}

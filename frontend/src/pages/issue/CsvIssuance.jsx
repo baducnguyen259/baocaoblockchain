@@ -1,3 +1,4 @@
+import { gradeLabel } from "#shared/gpa.js";
 import { ShortText } from "../../components/ui/ShortText.jsx";
 import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { compareAcademicTerms } from "#shared/academicTerms.js";
@@ -32,7 +33,7 @@ function StudentPreview({ files, issued, canExport }) {
         <summary className="cursor-pointer text-deep">Chi tiết điểm · {transcript.term}</summary>
         <div className="table-scroll">
           <table aria-label={`Học phần ${transcript.term}`}>
-            <thead><tr><th>Mã</th><th>Học phần</th><th>Tín chỉ</th><th>Thành phần</th><th>TB TP</th><th>Cuối kỳ</th><th>Tổng kết</th></tr></thead>
+            <thead><tr><th>Mã</th><th>Học phần</th><th>Tín chỉ</th><th>Thành phần</th><th>TB TP</th><th>Cuối kỳ</th><th>Tổng kết</th><th>Quy đổi</th></tr></thead>
             <tbody>
               {transcript.courses.map((course) => (
                 <tr key={course.code}>
@@ -40,6 +41,7 @@ function StudentPreview({ files, issued, canExport }) {
                   <td>{[course.regular1, course.regular2, course.regular3, course.regular4].filter(v => v !== undefined).join(" · ") || "—"}</td>
                   <td>{course.regularAverage ?? "—"}</td><td>{course.finalExam ?? "—"}</td>
                   <td>{formatCourseScore(course.scoreHundredths) || "Chưa có điểm"}</td>
+                  <td>{gradeLabel(course.scoreHundredths)}</td>
                 </tr>
               ))}
             </tbody>

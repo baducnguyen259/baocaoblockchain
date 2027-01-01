@@ -1,3 +1,4 @@
+import { gradedTerms } from "#shared/gpa.js";
 import { COURSE_DETAILS, MAX_COURSES, TERM_DETAILS, transcriptFields } from "#shared/transcript.js";
 import { calculateScores, componentKeys, validMark } from "./courseScores.js";
 import { courseHeadings, summaryFields, summaryRows } from "#shared/transcriptLayout.js";
@@ -249,7 +250,7 @@ export function parseTranscriptCsv(csvText) {
     }
   }
   if (errors.length) throw new AggregateError(errors, `Tìm thấy lỗi ở ${errors.length} dòng CSV.`);
-  return Array.from(groups.values()).map(({ data }) => data);
+  return gradedTerms(Array.from(groups.values(), ({ data }) => data));
 }
 
 const identityPlaceholders = {
