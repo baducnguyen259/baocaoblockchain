@@ -1,4 +1,4 @@
-import { Blocks, CheckCircle2, ChevronRight, Download, FileUp, GraduationCap, Search, UserPlus, UsersRound } from "lucide-react";
+import { ArrowLeft, Blocks, CheckCircle2, ChevronRight, Download, FileUp, GraduationCap, Search, UserPlus, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatEther } from "ethers";
 import { gpa, gradePointDetails, hasConflictingTerms } from "#shared/gpa.js";
@@ -137,23 +137,34 @@ function Students(props) {
     <CredentialFields/>
     <button className="button primary">Đăng nhập sinh viên</button>
   </form>;
+  if (person) return <StudentDetail {...props} person={person} submit={submit} onBack={() => setPerson(null)}/>;
+  function openStudent(student) {
+    setPerson(student);
+    window.scrollTo(0, 0);
+  }
   const filtered = people.filter(p => fields.some(f => String(p[f.name] || "").toLowerCase().includes(query.trim().toLowerCase())));
   return <>
     <section className="card">
       <div className="flex flex-wrap items-center gap-3 [&_.primary]:w-auto max-[651px]:[&_.button]:flex-auto"><label className="relative flex! min-w-0 flex-[1_1_260px] items-center [&_svg]:absolute [&_svg]:left-3.5 [&_svg]:text-muted [&_input]:pl-11"><Search/><input aria-label="Tìm sinh viên" placeholder="Tìm mã, tên, lớp, khoa, khóa" value={query} onChange={e => setQuery(e.target.value)}/></label>
-        <button className="button secondary" onClick={() => run(async () => { await refresh(); setPerson(null); })} disabled={!!person}>Làm mới</button>
-        {manageStudents && <button className="button primary" onClick={() => setPerson({})}><UserPlus/>Thêm sinh viên</button>}</div>
-      {filtered.length ? <small>{filtered.length} sinh viên {manageStudents ? "trong sổ" : "cùng khoa"}</small> : !person && <div className="empty-state">
+        <button className="button secondary" onClick={() => run(refresh)}>Làm mới</button>
+        {manageStudents && <button className="button primary" onClick={() => openStudent({})}><UserPlus/>Thêm sinh viên</button>}</div>
+      {filtered.length ? <small>{filtered.length} sinh viên {manageStudents ? "trong sổ" : "cùng khoa"}</small> : <div className="empty-state">
         <UsersRound/><strong>{people.length ? "Không tìm thấy sinh viên" : "Chưa có hồ sơ sinh viên"}</strong>
         <p>{people.length ? "Thử tìm bằng mã sinh viên hoặc tên khác." : manageStudents ? "Thêm sinh viên hoặc phát hành bảng điểm để tạo hồ sơ đầu tiên." : "Hãy liên hệ Phòng đào tạo để kiểm tra khoa được phân công."}</p>
       </div>}
-      {filtered.map(p => <button className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2.5 rounded-xl border bg-soft p-4 text-left text-ink hover:border-primary [&_strong]:text-deep max-[651px]:grid-cols-[minmax(0,1fr)_auto] max-[651px]:[&_svg]:col-start-2 max-[651px]:[&_svg]:row-[1/4]" key={JSON.stringify([p.institution,p.studentId])} onClick={() => setPerson(p)}>
+      {filtered.map(p => <button className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2.5 rounded-xl border bg-soft p-4 text-left text-ink hover:border-primary [&_strong]:text-deep max-[651px]:grid-cols-[minmax(0,1fr)_auto] max-[651px]:[&_svg]:col-start-2 max-[651px]:[&_svg]:row-[1/4]" key={JSON.stringify([p.institution,p.studentId])} onClick={() => openStudent(p)}>
         <strong>{p.studentName} · {p.studentId}</strong><span>{[p.institution,p.className,p.faculty,p.cohort].filter(Boolean).join(" · ")}</span>
         <span>{p.files.length} bản{manageStudents && ` · ${p.username || "Chưa cấp tài khoản"}`}</span><ChevronRight/>
       </button>)}
     </section>
-    {person && !manageStudents && <button className="button secondary w-fit" onClick={() => setPerson(null)}>Đóng hồ sơ</button>}
-    {person && manageStudents && <form className="card" key={JSON.stringify([person.institution,person.studentId])} onSubmit={submit}>
+  </>;
+}
+
+function StudentDetail({ person, onBack, submit, ...props }) {
+  const { manageStudents } = props;
+  return <>
+    <button className="button secondary w-fit" onClick={onBack}><ArrowLeft/>Quay lại danh sách</button>
+    {manageStudents && <form className="card" key={JSON.stringify([person.institution,person.studentId])} onSubmit={submit}>
       <h2>{person.studentId ? "Hồ sơ và tài khoản" : "Thêm sinh viên"}</h2>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4 [&_label]:min-w-0">{fields.map(({name,label},i) => <label key={name}>{label}
         <input name={name} required={i<4} readOnly={!!person.studentId && i<2} type={name==="password" ? "password" : "text"}
@@ -161,9 +172,9 @@ function Students(props) {
       </label>)}</div>
       <small>Để trống mật khẩu nếu giữ nguyên. Mật khẩu mới cần ít nhất 8 ký tự. Sửa hồ sơ không thay đổi bảng điểm đã cấp.</small>
       {person.username && <label><input className="justify-self-start" type="checkbox" name="disable"/> Khóa tài khoản sinh viên</label>}
-      <div className="flex flex-wrap items-center gap-3 [&_.primary]:w-auto max-[651px]:[&_.button]:flex-auto"><button className="button primary">Lưu hồ sơ</button><button type="button" className="button secondary" onClick={() => setPerson(null)}>Đóng</button></div>
+      <div className="flex flex-wrap items-center gap-3 [&_.primary]:w-auto max-[651px]:[&_.button]:flex-auto"><button className="button primary">Lưu hồ sơ</button><button type="button" className="button secondary" onClick={onBack}>Đóng</button></div>
     </form>}
-    {person?.files && <Results {...props} person={person}/>}
+    {person.files && <Results {...props} person={person}/>}
   </>;
 }
 
