@@ -63,11 +63,12 @@ function Results({ person, chain, onPrint }) {
   const courses = conflict ? [] : active.flatMap(row => row.file.transcript.courses);
   const { average } = gradeSummary(courses);
   const { value,rank } = gradePointDetails(courses);
+  const studentInfo = [person.institution,person.program,person.faculty,person.className,person.cohort].filter(Boolean).join(" · ");
   return <section className="card student-results clear-both">
     <div className="flex flex-wrap items-center gap-3.5 [&_p]:text-[.9rem] min-[651px]:[&_.button]:ml-auto">
       <GraduationCap className="size-12 rounded-[14px] bg-tint p-[9px] text-primary"/>
-      <div><h2>{person.studentName} · {person.studentId}</h2>
-        <p>{[person.institution,person.program,person.faculty,person.className,person.cohort].filter(Boolean).join(" · ")}</p></div>
+      <div className="min-w-0 flex-[1_1_14rem]"><h2>{person.studentName} · {person.studentId}</h2>
+        <p className="truncate" title={studentInfo}>{studentInfo}</p></div>
       {!conflict && active.length > 0 && <button className="button secondary" onClick={() => onPrint(active).catch(e => setError(e.message))}>In các kỳ còn hiệu lực</button>}
     </div>
     {error && <p role="alert">{error}</p>}
