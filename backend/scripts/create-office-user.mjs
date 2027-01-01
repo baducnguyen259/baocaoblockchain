@@ -17,7 +17,7 @@ for await (const chunk of process.stdin) {
   chunks.push(chunk);
 }
 const password = Buffer.concat(chunks).toString("utf8").replace(/\r?\n$/u, "");
-if (password.length < 12 || password.length > 256) throw new Error("Mật khẩu cần từ 12 đến 256 ký tự.");
+if (password.length < 8 || password.length > 256) throw new Error("Mật khẩu cần từ 8 đến 256 ký tự.");
 const store = await openOfficeStore(process.env.DATABASE_URL);
 try {
   await store.provision(username, await hashPassword(password), wallet);
